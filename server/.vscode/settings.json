@@ -1,0 +1,15 @@
+{
+  "editor.defaultFormatter": "ms-python.black-formatter",
+  "python.analysis.typeCheckingMode": "standard",
+  "autoDocstring.docstringFormat": "sphinx",
+  "editor.formatOnSave": true,
+  "editor.codeActionsOnSave": {
+    "source.organizeImports": "always"
+  },
+  "[toml]": {
+    "editor.defaultFormatter": "tamasfe.even-better-toml"
+  },
+  "[dockerfile]": {
+    "editor.defaultFormatter": "ms-azuretools.vscode-containers"
+  }
+}
