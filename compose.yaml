@@ -1,11 +1,20 @@
+x-prod-env: &prod-env
+  DB_URL: postgresql+psycopg://postgres:postgres@database:5432/postgres
+
+x-server-build: &server-build
+  build: ./server
+  image: movieland-server:prod
+
 services:
   server:
-    build: ./server
-    environment:
-      DB_URL: postgres://postgres:postgres@database:5432/postgres
+    <<: *server-build
+    env_file: .env
+    environment: *prod-env
     depends_on:
       database:
         condition: service_healthy
+      migrations:
+        condition: service_completed_successfully
 
   database:
     image: postgres:17
@@ -20,6 +29,15 @@ services:
       retries: 10
     volumes:
       - postgres_data:/var/lib/postgresql/data
+
+  migrations:
+    <<: *server-build
+    depends_on:
+      database:
+        condition: service_healthy
+    environment: *prod-env
+    entrypoint: ""
+    command: alembic upgrade head
 
 volumes:
   postgres_data:

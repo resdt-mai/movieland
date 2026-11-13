@@ -1,0 +1,13 @@
+venv/
+.venv/
+.venv.nosync/
+env/
+*/venv/
+*/.venv/
+__pycache__/
+*.pyc
+.git
+.env
+.env.*
+
+mock/

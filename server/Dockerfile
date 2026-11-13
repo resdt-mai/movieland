@@ -15,8 +15,10 @@ ENV VIRTUAL_ENV=/opt/.venv
 ENV PATH="/opt/.venv/bin:$PATH"
 ENV PYTHONPATH=/app/src
 
-WORKDIR /app/src
-COPY ./src .
+WORKDIR /app
+COPY alembic.ini ./alembic.ini
+COPY migrations ./migrations
+COPY ./src ./src
 
 EXPOSE 8000
 

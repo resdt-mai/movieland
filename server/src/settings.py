@@ -1,0 +1,18 @@
+import os
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True, slots=True)
+class Settings:
+    log_level: str = "INFO"
+
+    database_url: str = os.environ["DB_URL"]
+    db_pool_size: int = 10
+    db_max_overflow: int = 5
+
+    provider_base_url: str = os.environ["PROVIDER_BASE_URL"]
+    provider_api_key: str = os.environ["PROVIDER_API_KEY"]
+    provider_connect_timeout: float = 5.0
+    provider_read_timeout: float = 30.0
+    provider_page_size: int = 100
+    provider_max_attempts: int = 3
