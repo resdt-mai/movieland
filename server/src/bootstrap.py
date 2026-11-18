@@ -68,8 +68,8 @@ async def bootstrap(settings: Settings) -> AsyncGenerator[AppContainer]:
                 provider=provider,
             ),
             fetch_movies=FetchMoviesHandler(uow_factory=uow_factory, tmdb_service=tmdb),
-            get_movie_cards=MovieCardsHandler(session=session_factory()),
-            get_movie=MovieHandler(session=session_factory()),
+            get_movie_cards=MovieCardsHandler(session_factory),
+            get_movie=MovieHandler(session_factory),
         )
     finally:
         await engine.dispose()

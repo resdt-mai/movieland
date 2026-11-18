@@ -1,4 +1,4 @@
-from typing import Optional
+from typing import Callable, Optional
 
 from sqlalchemy import exists, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -12,8 +12,8 @@ from .queries import MovieCardsQuery, MovieQuery
 
 class MovieCardsHandler:
 
-    def __init__(self, session: AsyncSession) -> None:
-        self._session = session
+    def __init__(self, session_factory: Callable[[], AsyncSession]) -> None:
+        self._session = session_factory()
 
     async def execute(self, query: MovieCardsQuery) -> list[MovieCard]:
         has_active_source = (
@@ -43,8 +43,8 @@ class MovieCardsHandler:
 
 class MovieHandler:
 
-    def __init__(self, session: AsyncSession) -> None:
-        self._session = session
+    def __init__(self, session_factory: Callable[[], AsyncSession]) -> None:
+        self._session = session_factory()
 
     async def execute(self, query: MovieQuery) -> Optional[Movie]:
         has_active_source = (
