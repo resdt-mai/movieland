@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Movie clapperboard play icon">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#101329"/>
+      <stop offset=".55" stop-color="#171a3a"/>
+      <stop offset="1" stop-color="#241044"/>
+    </linearGradient>
+    <linearGradient id="body" x1=".12" y1=".05" x2=".88" y2="1">
+      <stop offset="0" stop-color="#252b59"/>
+      <stop offset=".48" stop-color="#303c91"/>
+      <stop offset="1" stop-color="#6818b7"/>
+    </linearGradient>
+    <linearGradient id="top" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset=".52" stop-color="#d9ddff"/>
+      <stop offset="1" stop-color="#9ca8ff"/>
+    </linearGradient>
+    <linearGradient id="play" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#cbd1ff"/>
+    </linearGradient>
+    <linearGradient id="shine" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset=".5" stop-color="#ffffff" stop-opacity=".28"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="12"/>
+      <feOffset dy="12"/>
+      <feComponentTransfer><feFuncA type="linear" slope=".45"/></feComponentTransfer>
+      <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <clipPath id="clip"><rect width="512" height="512" rx="112"/></clipPath>
+  </defs>
+  <g clip-path="url(#clip)">
+    <rect width="512" height="512" fill="url(#bg)"/>
+    <circle cx="405" cy="90" r="180" fill="#6876ff" opacity=".12"/>
+    <circle cx="110" cy="430" r="190" fill="#a13dff" opacity=".12"/>
+    <g filter="url(#shadow)">
+      <!-- Main clapperboard body -->
+      <path d="M91 235 Q91 204 123 197 L389 150 Q420 145 424 178 L445 352 Q449 387 414 397 L133 443 Q101 448 97 416 Z"
+            fill="url(#body)" stroke="#aeb7ff" stroke-opacity=".35" stroke-width="3"/>
+      <path d="M103 250 Q108 216 140 211 L397 166" fill="none" stroke="#ffffff" stroke-opacity=".28" stroke-width="5" stroke-linecap="round"/>
+      <path d="M115 413 Q252 438 421 361" fill="none" stroke="url(#shine)" stroke-width="7" opacity=".65"/>
+      <!-- Clapper top, tilted open -->
+      <path d="M91 178 L367 91 Q397 82 411 110 L425 137 Q433 154 411 160 L112 226 Q91 230 87 210 Q83 190 91 178 Z"
+            fill="url(#top)" stroke="#ffffff" stroke-opacity=".65" stroke-width="3"/>
+      <!-- Dark diagonal stripes -->
+      <path d="M158 157 L211 140 L167 215 L113 227 Z" fill="#11152f"/>
+      <path d="M265 123 L319 106 L275 190 L221 202 Z" fill="#11152f"/>
+      <path d="M372 91 L397 91 Q414 95 421 119 L429 138 L382 149 L337 163 Z" fill="#24204f" opacity=".92"/>
+      <!-- Play symbol -->
+      <path d="M220 264 Q220 242 241 254 L330 306 Q350 318 330 331 L241 384 Q220 396 220 373 Z"
+            fill="url(#play)" stroke="#ffffff" stroke-opacity=".75" stroke-width="3"/>
+    </g>
+    <rect x="1.5" y="1.5" width="509" height="509" rx="110.5" fill="none" stroke="#ffffff" stroke-opacity=".12" stroke-width="3"/>
+  </g>
+</svg>

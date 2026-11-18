@@ -1,10 +1,22 @@
-FROM node:18
+FROM node:24.19-alpine AS builder
 
 WORKDIR /app
+
+COPY package.json package-lock.json ./
+RUN npm ci
+
 COPY . .
 
-RUN yarn install
+ARG VITE_API_BASE_URL
+ARG VITE_TMDB_IMAGE_BASE_URL
 
-EXPOSE 3000
+RUN npm run build
 
-CMD ["yarn", "start"]
+FROM nginx:alpine AS production
+
+COPY --from=builder /app/dist /usr/share/nginx/html
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+
+EXPOSE 80
+
+CMD ["nginx", "-g", "daemon off;"]

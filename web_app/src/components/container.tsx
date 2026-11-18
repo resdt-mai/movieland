@@ -1,14 +1,14 @@
-import { ReactNode } from 'react'
+import type { ReactNode } from "react";
 
-interface Props {
-  children: ReactNode
-  className?: string
+interface ContainerProps {
+  children: ReactNode;
+  className?: string;
 }
 
-export const Container = ({ children, className = '' }: Props) => {
+export function Container({ children, className = "" }: ContainerProps) {
   return (
-    <div className={`mx-auto max-w-screen-lg px-6 py-3 ${className}`}>
+    <div className={`mx-auto w-full max-w-7xl px-4 ${className}`}>
       {children}
     </div>
-  )
+  );
 }

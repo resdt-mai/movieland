@@ -22,14 +22,22 @@ class FetchResult:
 
 @dataclass(frozen=True)
 class MovieCard:
+    id: MovieId
     title: str
     poster_path: Optional[str]
 
     def to_record(self) -> dict[str, Any]:
         return {
+            "id": self.id.value,
             "title": self.title,
             "poster_path": self.poster_path,
         }
+
+
+@dataclass(frozen=True)
+class MovieCardsResult:
+    items: list[MovieCard]
+    total: int
 
 
 @dataclass(frozen=True)

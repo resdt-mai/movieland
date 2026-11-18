@@ -19,6 +19,22 @@ services:
       - 9.9.9.9
       - 149.112.112.112
 
+  web-app:
+    build:
+      context: ./web_app
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: /api
+        VITE_TMDB_IMAGE_BASE_URL: /tmdb
+    ports:
+      - "3000:80"
+    depends_on:
+      - server
+    dns:
+      - 9.9.9.9
+      - 149.112.112.112
+    restart: unless-stopped
+
   database:
     image: postgres:17
     environment:

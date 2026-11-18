@@ -1,0 +1,31 @@
+const env = import.meta.env;
+
+function required(name: string, value: string | undefined): string {
+  if (!value) {
+    throw new Error(`Missing required environment variable: ${name}`);
+  }
+  return value;
+}
+
+export const API_BASE_URL = required(
+  "VITE_API_BASE_URL",
+  env.VITE_API_BASE_URL,
+);
+
+export const TMDB_IMAGE_BASE_URL = required(
+  "VITE_TMDB_IMAGE_BASE_URL",
+  env.VITE_TMDB_IMAGE_BASE_URL,
+);
+
+export const POSTER_SIZES = {
+  card: "w342",
+  detail: "w500",
+} as const;
+
+export const PAGE_SIZE = 24;
+
+export const SITE_NAME = "MovieLand";
+
+export const HERO_SLIDES_COUNT = 6;
+export const HERO_AUTOPLAY_MS = 6000;
+export const TOP_MOVIES_COUNT = 10;

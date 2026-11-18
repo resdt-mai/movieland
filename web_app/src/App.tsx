@@ -1,54 +1,30 @@
-import { useEffect } from 'react'
-import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import { Route, Routes } from "react-router";
 
-import { MovieService } from './api/movie-api'
-import { AuthProvider } from './contexts/auth-context'
-import { ProtectedRoute } from './components/protected-route'
-import { LoginPage } from './pages/login'
-import { HomePage } from './pages/home'
-import { FilmPage } from './pages/film'
-import { AdminPage } from './pages/admin'
-import { SearchResultsPage } from './pages/search-results'
-import { Header } from './components/header'
-import { Footer } from './layouts/footer'
-import { AllMoviesPage } from './pages/all-movies'
+import { Container } from "./components/container";
+import { Header } from "./components/header";
+import { CatalogPage } from "./pages/catalog-page";
+import { HomePage } from "./pages/home-page";
+import { MoviePage } from "./pages/movie-page";
 
-export const App = () => {
-  useEffect(() => {
-    MovieService.preloadTopMovies()
-  }, [])
-
+export default function App() {
   return (
-    <BrowserRouter
-      future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
-    >
-      <AuthProvider>
-        <div className="flex min-h-screen flex-col bg-background text-white">
-          <Routes>
-            <Route path="/login" element={<LoginPage />} />
-            <Route
-              path="/*"
-              element={
-                <ProtectedRoute>
-                  <div className="flex min-h-screen flex-col">
-                    <Header />
-                    <main className="flex-1 pt-20">
-                      <Routes>
-                        <Route index element={<HomePage />} />
-                        <Route path="/movies" element={<AllMoviesPage />} />
-                        <Route path="/movie/:id" element={<FilmPage />} />
-                        <Route path="admin" element={<AdminPage />} />
-                        <Route path="search" element={<SearchResultsPage />} />
-                      </Routes>
-                    </main>
-                    <Footer />
-                  </div>
-                </ProtectedRoute>
-              }
-            />
-          </Routes>
-        </div>
-      </AuthProvider>
-    </BrowserRouter>
-  )
+    <div className="min-h-screen bg-neutral-950 text-neutral-100">
+      <Header />
+      <main>
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/movies" element={<CatalogPage />} />
+          <Route
+            path="*"
+            element={
+              <Container className="py-8">
+                <p className="text-neutral-400">Страница не найдена</p>
+              </Container>
+            }
+          />
+          <Route path="/movie/:id" element={<MoviePage />} />
+        </Routes>
+      </main>
+    </div>
+  );
 }

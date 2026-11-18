@@ -18,7 +18,7 @@ async def get_movie_cards(
 ):
     query = MovieCardsQuery(page=page, page_size=page_size)
     cards = await container.get_movie_cards.execute(query)
-    return {"cards": [c.to_record() for c in cards]}
+    return {"cards": [c.to_record() for c in cards.items], "total": cards.total}
 
 
 @router.post("/fetch")

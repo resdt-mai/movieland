@@ -1,12 +1,12 @@
 from typing import Callable, Optional
 
-from sqlalchemy import exists, select
+from sqlalchemy import exists, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from shared.domain.value_objects import MovieId
 from shared.infrastructure.persistence.tables import MovieSourcesTable, MoviesTable
 
-from .dto import Movie, MovieCard
+from .dto import Movie, MovieCard, MovieCardsResult
 from .queries import MovieCardsQuery, MovieQuery
 
 
@@ -15,7 +15,7 @@ class MovieCardsHandler:
     def __init__(self, session_factory: Callable[[], AsyncSession]) -> None:
         self._session = session_factory()
 
-    async def execute(self, query: MovieCardsQuery) -> list[MovieCard]:
+    async def execute(self, query: MovieCardsQuery) -> MovieCardsResult:
         has_active_source = (
             exists()
             .where(
@@ -25,20 +25,28 @@ class MovieCardsHandler:
             .correlate(MoviesTable)
         )
 
+        count_stmt = (
+            select(func.count()).select_from(MoviesTable).where(has_active_source)
+        )
+
+        total_result = await self._session.execute(count_stmt)
+        total = total_result.scalar_one()
+
         stmt = (
-            select(MoviesTable.title, MoviesTable.poster_path)
+            select(MoviesTable.id, MoviesTable.title, MoviesTable.poster_path)
             .where(has_active_source)
-            .order_by(MoviesTable.title, MoviesTable.id)
             .limit(query.page_size)
             .offset((query.page - 1) * query.page_size)
         )
 
         result = await self._session.execute(stmt)
 
-        return [
-            MovieCard(title=title, poster_path=poster_path)
-            for title, poster_path in result.all()
+        items = [
+            MovieCard(id=MovieId(str(id)), title=title, poster_path=poster_path)
+            for id, title, poster_path in result.all()
         ]
+
+        return MovieCardsResult(items=items, total=total)
 
 
 class MovieHandler:
@@ -73,7 +81,7 @@ class MovieHandler:
             return None
 
         return Movie(
-            id=MovieId(row.id),
+            id=MovieId(str(row.id)),
             title=row.title,
             original_title=row.original_title,
             overview=row.overview,

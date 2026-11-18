@@ -1,130 +1,166 @@
-import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useEffect, useState } from "react";
+import { Link } from "react-router";
 
-import { Film } from '../interfaces'
+import { HERO_AUTOPLAY_MS, POSTER_SIZES } from "../config";
+import { useHeroSlides } from "../hooks/use-hero-slides";
+import { getPosterUrl } from "../lib/poster";
+import type { HeroSlide as HeroSlideData } from "../types/movie";
+import { ArrowButton } from "./arrow-button";
+import { Container } from "./container";
 
-interface Props {
-  movies: Film[]
+const HERO_MIN_HEIGHT = "min-h-[32rem] md:min-h-[36rem]";
+
+interface HeroSlideViewProps {
+  slide: HeroSlideData;
+  active: boolean;
 }
 
-export const HeroSlider = ({ movies }: Props) => {
-  const [currentIndex, setCurrentIndex] = useState(0)
-  const navigate = useNavigate()
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setCurrentIndex((prev) => (prev + 1) % movies.length)
-    }, 5000)
-
-    return () => clearInterval(interval)
-  }, [movies.length])
-
-  const handlePrevSlide = () => {
-    setCurrentIndex((prev) => (prev - 1 + movies.length) % movies.length)
-  }
-
-  const handleNextSlide = () => {
-    setCurrentIndex((prev) => (prev + 1) % movies.length)
-  }
-
-  if (!movies.length) return null
-
-  const currentMovie = movies[currentIndex]
+function HeroSlideView({ slide, active }: HeroSlideViewProps) {
+  const backdropUrl = getPosterUrl(slide.posterPath, POSTER_SIZES.card);
+  const posterUrl = getPosterUrl(slide.posterPath, POSTER_SIZES.detail);
 
   return (
-    <div className="relative h-[70vh] w-full overflow-hidden">
-      {/* Фоновое изображение */}
-      <div
-        className="absolute inset-0 bg-cover bg-center transition-transform duration-700"
-        style={{ backgroundImage: `url(${currentMovie.poster_url})` }}
-      >
-        {/* Градиентные оверлеи */}
-        <div className="absolute inset-0 bg-gradient-to-r from-black/80 to-transparent" />
-        <div className="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent" />
-      </div>
+    <article
+      aria-roledescription="slide"
+      aria-hidden={!active}
+      inert={!active}
+      className={`relative isolate col-start-1 row-start-1 flex items-center transition-opacity duration-700 ${
+        active ? "opacity-100" : "opacity-0"
+      }`}
+    >
+      {backdropUrl && (
+        <img
+          src={backdropUrl}
+          alt=""
+          className="absolute inset-0 -z-20 h-full w-full scale-125 object-cover blur-3xl"
+        />
+      )}
+      <div className="absolute inset-0 -z-10 bg-linear-to-t from-neutral-950 via-neutral-950/50 to-neutral-950/70" />
 
-      {/* Контент */}
-      <div className="relative flex h-full items-center">
-        <div className="container mx-auto px-4">
-          <div className="max-w-2xl">
-            <h1 className="mb-4 text-5xl font-bold text-white">
-              {currentMovie.title}
-            </h1>
-            <p className="mb-8 text-lg text-gray-300">
-              {currentMovie.description}
+      <Container
+        className={`flex ${HERO_MIN_HEIGHT} flex-col items-center justify-center gap-8 py-12 md:flex-row md:justify-between md:py-16`}
+      >
+        <div className="order-2 max-w-xl text-center md:order-1 md:text-left">
+          <h2 className="text-3xl font-bold tracking-tight sm:text-5xl">
+            {slide.title}
+          </h2>
+          {slide.overview && (
+            <p className="mt-4 line-clamp-4 text-base text-neutral-300">
+              {slide.overview}
             </p>
-            <div className="flex gap-4">
-              <button
-                onClick={() => navigate(`/movie/${currentMovie.movie_id}`)}
-                className="rounded-lg bg-primary px-8 py-3 font-medium text-white transition-colors hover:bg-primary/80"
-              >
-                Смотреть
-              </button>
-              <button
-                onClick={() => navigate(`/movie/${currentMovie.movie_id}`)}
-                className="rounded-lg bg-white/20 px-8 py-3 font-medium text-white backdrop-blur-sm transition-colors hover:bg-white/30"
-              >
-                Подробнее
-              </button>
-            </div>
-          </div>
+          )}
+          <Link
+            to={`/movie/${encodeURIComponent(slide.id)}`}
+            className="mt-8 inline-block rounded-lg bg-white px-8 py-3 font-semibold text-black transition-colors hover:bg-neutral-200"
+          >
+            Смотреть
+          </Link>
         </div>
-      </div>
 
-      {/* Кнопки навигации */}
-      <button
-        onClick={handlePrevSlide}
-        className="absolute left-4 top-1/2 -translate-y-1/2 rounded-full bg-black/50 p-2 text-white backdrop-blur-sm transition-colors hover:bg-black/70"
-      >
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          className="h-6 w-6"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M15 19l-7-7 7-7"
+        {posterUrl && (
+          <img
+            src={posterUrl}
+            alt=""
+            className="order-1 w-40 rounded-xl shadow-2xl sm:w-56 md:order-2 lg:w-72"
           />
-        </svg>
-      </button>
-      <button
-        onClick={handleNextSlide}
-        className="absolute right-4 top-1/2 -translate-y-1/2 rounded-full bg-black/50 p-2 text-white backdrop-blur-sm transition-colors hover:bg-black/70"
-      >
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          className="h-6 w-6"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M9 5l7 7-7 7"
-          />
-        </svg>
-      </button>
+        )}
+      </Container>
+    </article>
+  );
+}
 
-      {/* Индикаторы */}
-      <div className="absolute bottom-4 left-1/2 flex -translate-x-1/2 gap-2">
-        {movies.map((_, index) => (
-          <button
-            key={index}
-            onClick={() => setCurrentIndex(index)}
-            className={`h-2 rounded-full transition-all ${
-              index === currentIndex
-                ? 'w-8 bg-primary'
-                : 'w-2 bg-white/50 hover:bg-white/80'
-            }`}
+export function HeroSlider() {
+  const { data, isPending } = useHeroSlides();
+  const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+
+  const slides = data ?? [];
+  const count = slides.length;
+  const activeIndex = count > 0 ? index % count : 0;
+
+  useEffect(() => {
+    if (count < 2 || paused) {
+      return;
+    }
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      return;
+    }
+
+    const timer = window.setInterval(() => {
+      setIndex((current) => (current + 1) % count);
+    }, HERO_AUTOPLAY_MS);
+
+    return () => window.clearInterval(timer);
+  }, [count, paused, activeIndex]);
+
+  if (isPending) {
+    return (
+      <div
+        aria-busy="true"
+        className={`${HERO_MIN_HEIGHT} animate-pulse bg-neutral-900`}
+      />
+    );
+  }
+
+  if (count === 0) {
+    return null;
+  }
+
+  return (
+    <section
+      aria-roledescription="carousel"
+      aria-label="Рекомендуем"
+      className="relative overflow-hidden"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={() => setPaused(false)}
+    >
+      <div className="grid" aria-live={paused ? "polite" : "off"}>
+        {slides.map((slide, i) => (
+          <HeroSlideView
+            key={slide.id}
+            slide={slide}
+            active={i === activeIndex}
           />
         ))}
       </div>
-    </div>
-  )
+
+      {count > 1 && (
+        <>
+          <div className="absolute inset-y-0 left-4 hidden items-center md:flex">
+            <ArrowButton
+              direction="prev"
+              label="Предыдущий слайд"
+              onClick={() => setIndex((activeIndex - 1 + count) % count)}
+            />
+          </div>
+          <div className="absolute inset-y-0 right-4 hidden items-center md:flex">
+            <ArrowButton
+              direction="next"
+              label="Следующий слайд"
+              onClick={() => setIndex((activeIndex + 1) % count)}
+            />
+          </div>
+
+          <div className="absolute inset-x-0 bottom-4 flex justify-center gap-2">
+            {slides.map((slide, i) => (
+              <button
+                key={slide.id}
+                type="button"
+                aria-label={`Слайд ${i + 1} из ${count}`}
+                aria-current={i === activeIndex ? "true" : undefined}
+                onClick={() => setIndex(i)}
+                className={`h-2 rounded-full transition-all ${
+                  i === activeIndex
+                    ? "w-8 bg-white"
+                    : "w-2 bg-white/40 hover:bg-white/70"
+                }`}
+              />
+            ))}
+          </div>
+        </>
+      )}
+    </section>
+  );
 }
