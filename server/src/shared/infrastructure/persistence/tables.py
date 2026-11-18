@@ -1,9 +1,7 @@
 from datetime import datetime
 from typing import Optional
-from uuid import UUID
 
-from sqlalchemy import UUID as SqlalchemyUUID
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Text, func
+from sqlalchemy import UUID, CheckConstraint, DateTime, ForeignKey, Text, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .base import Base
@@ -12,7 +10,7 @@ from .base import Base
 class MoviesTable(Base):
     __tablename__ = "movies"
 
-    id: Mapped[str] = mapped_column(SqlalchemyUUID, primary_key=True)
+    id: Mapped[str] = mapped_column(UUID, primary_key=True)
     imdb_id: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
 
     title: Mapped[str] = mapped_column(Text, nullable=False)
@@ -40,8 +38,8 @@ class MovieSourcesTable(Base):
         ),
     )
 
-    id: Mapped[UUID] = mapped_column(primary_key=True)
-    movie_id: Mapped[Optional[UUID]] = mapped_column(
+    id: Mapped[str] = mapped_column(UUID, primary_key=True)
+    movie_id: Mapped[Optional[str]] = mapped_column(
         ForeignKey("movies.id", ondelete="RESTRICT"),
         nullable=True,
         index=True,

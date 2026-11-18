@@ -12,9 +12,9 @@ class MovieSourceMapper:
     @staticmethod
     def to_domain(row: MovieSourcesTable) -> MovieSource:
         return MovieSource(
-            id=SourceId(row.id.hex),
+            id=SourceId(row.id),
             provider_movie_id=ProviderMovieId(row.provider_movie_id),
-            movie_id=MovieId(row.movie_id.hex) if row.movie_id else None,
+            movie_id=MovieId(row.movie_id) if row.movie_id else None,
             key=MovieKey(
                 imdb_id=IMDBId(row.imdb_id) if row.imdb_id else None,
                 kp_id=KinoPoiskId(row.kp_id) if row.kp_id else None,

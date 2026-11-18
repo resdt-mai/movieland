@@ -21,14 +21,14 @@ class MovieId(ComplexId):
 
     @classmethod
     def new(cls) -> Self:
-        return cls(uuid.uuid4().hex)
+        return cls(str(uuid.uuid4()))
 
 
 class SourceId(ComplexId):
 
     @classmethod
     def new(cls) -> Self:
-        return cls(uuid.uuid4().hex)
+        return cls(str(uuid.uuid4()))
 
 
 class ProviderMovieId(ComplexId):
@@ -42,11 +42,11 @@ class IMDBId(ComplexId):
 
     @classmethod
     def new(cls) -> Self:
-        return cls(uuid.uuid4().hex)
+        return cls(str(uuid.uuid4()))
 
 
 class KinoPoiskId(ComplexId):
 
     @classmethod
     def new(cls) -> Self:
-        return cls(uuid.uuid4().hex)
+        return cls(str(uuid.uuid4()))

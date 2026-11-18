@@ -1,9 +1,9 @@
 from dataclasses import dataclass
 from enum import Enum
-from typing import Optional
+from typing import Any, Optional
 
 from movie.domain.value_objects import MovieData
-from shared.domain.value_objects import IMDBId
+from shared.domain.value_objects import IMDBId, MovieId
 
 
 class FetchStatus(Enum):
@@ -18,3 +18,33 @@ class FetchResult:
     status: FetchStatus
     movie: Optional[MovieData] = None
     error: Optional[str] = None
+
+
+@dataclass(frozen=True)
+class MovieCard:
+    title: str
+    poster_path: Optional[str]
+
+    def to_record(self) -> dict[str, Any]:
+        return {
+            "title": self.title,
+            "poster_path": self.poster_path,
+        }
+
+
+@dataclass(frozen=True)
+class Movie:
+    id: MovieId
+    title: str
+    original_title: str
+    overview: Optional[str]
+    poster_path: Optional[str]
+
+    def to_record(self) -> dict[str, Any]:
+        return {
+            "id": self.id.value,
+            "title": self.title,
+            "original_title": self.original_title,
+            "overview": self.overview,
+            "poster_path": self.poster_path,
+        }
