@@ -1,0 +1,213 @@
+import asyncio
+import logging
+import time
+from asyncio import Semaphore
+from collections.abc import Iterable
+from typing import Any, Iterable, Optional
+
+from aiolimiter import AsyncLimiter
+from httpx import AsyncClient, Response, TransportError
+
+from movie.application.dto import FetchResult, FetchStatus
+from movie.application.services import ITMDBService
+from movie.domain.value_objects import MovieData
+from shared.domain.value_objects import IMDBId
+
+from .errors import TMDBError
+
+logger = logging.getLogger(__name__)
+
+_RETRYABLE_STATUSES = frozenset({429, 500, 502, 503, 504})
+
+
+class HTTPTMDBService(ITMDBService):
+
+    def __init__(
+        self,
+        client: AsyncClient,
+        *,
+        max_concurrent_requests: int = 10,
+        requests_per_second: int = 30,
+        max_attempts: int = 3,
+        backoff_base: float = 1.0,
+    ) -> None:
+        self._client = client
+        self._semaphore = Semaphore(max_concurrent_requests)
+        self._limiter = AsyncLimiter(requests_per_second, 1)
+        self._max_attempts = max_attempts
+        self._backoff_base = backoff_base
+
+    async def fetch_movies(self, imdb_ids: Iterable[IMDBId]) -> list[FetchResult]:
+        unique_ids = list(dict.fromkeys(imdb_ids))
+        total = len(unique_ids)
+
+        if not total:
+            return []
+
+        started = time.monotonic()
+
+        logger.info("TMDB fetch started: %d IMDb IDs", total)
+
+        tasks = [self._fetch_one(imdb_id) for imdb_id in unique_ids]
+        results = await asyncio.gather(*tasks)
+
+        successes = sum(r.status == FetchStatus.SUCCESS for r in results)
+        not_found = sum(r.status == FetchStatus.NOT_FOUND for r in results)
+        failures = sum(r.status == FetchStatus.FAILED for r in results)
+
+        elapsed = time.monotonic() - started
+
+        logger.info(
+            "TMDB fetch finished: %d total, %d success, "
+            "%d not found, %d failed, %.1fs",
+            total,
+            successes,
+            not_found,
+            failures,
+            elapsed,
+        )
+
+        if failures:
+            logger.warning("TMDB: %d of %d requests failed", failures, total)
+
+        return results
+
+    async def _fetch_one(self, imdb_id: IMDBId) -> FetchResult:
+        for attempt in range(1, self._max_attempts + 1):
+            try:
+                async with self._semaphore:
+                    async with self._limiter:
+                        response = await self._client.get(
+                            f"/find/{imdb_id.value}",
+                            params={"external_source": "imdb_id", "language": "ru-RU"},
+                        )
+
+                if response.status_code in _RETRYABLE_STATUSES:
+                    if attempt < self._max_attempts:
+                        await self._retry(
+                            imdb_id,
+                            attempt,
+                            f"status {response.status_code}",
+                            response,
+                        )
+                        continue
+
+                    return FetchResult(
+                        imdb_id=imdb_id,
+                        status=FetchStatus.FAILED,
+                        error=f"TMDB returned {response.status_code}",
+                    )
+
+                if response.status_code >= 400:
+                    if response.status_code in (401, 403):
+                        raise TMDBError(
+                            f"TMDB authentication failed: " f"{response.status_code}"
+                        )
+
+                    return FetchResult(
+                        imdb_id=imdb_id,
+                        status=FetchStatus.FAILED,
+                        error=f"TMDB returned {response.status_code}",
+                    )
+
+                payload = response.json()
+
+                tmdb_id = self._extract_tmdb_id(imdb_id, payload)
+
+                if tmdb_id is None:
+                    return FetchResult(imdb_id=imdb_id, status=FetchStatus.NOT_FOUND)
+
+                async with self._semaphore:
+                    async with self._limiter:
+                        details_response = await self._client.get(
+                            f"/movie/{tmdb_id}",
+                            params={"language": "ru-RU"},
+                        )
+
+                details_response.raise_for_status()
+                return self._parse_movie(imdb_id, details_response.json())
+
+            except TransportError as exc:
+                if attempt == self._max_attempts:
+                    logger.exception(
+                        "TMDB connection failed for %s after %d attempts",
+                        imdb_id,
+                    )
+
+                    return FetchResult(
+                        imdb_id=imdb_id,
+                        status=FetchStatus.FAILED,
+                        error=str(exc),
+                    )
+
+                logger.warning(
+                    "TMDB connection failed (%s: %s), " "attempt %d/%d: %s",
+                    type(exc).__name__,
+                    exc,
+                    attempt,
+                    self._max_attempts,
+                    imdb_id,
+                )
+
+                await self._retry(imdb_id, attempt, f"{type(exc).__name__}: {exc}")
+
+        raise AssertionError("unreachable")
+
+    async def _retry(
+        self,
+        imdb_id: IMDBId,
+        attempt: int,
+        reason: str,
+        response: Optional[Response] = None,
+    ) -> None:
+        delay = self._backoff_base * 2 ** (attempt - 1)
+
+        if response is not None:
+            retry_after = response.headers.get("Retry-After")
+            if retry_after:
+                try:
+                    delay = max(delay, float(retry_after))
+                except ValueError:
+                    pass
+
+        delay = min(delay, 60.0)
+
+        logger.warning(
+            "TMDB request failed (%s), attempt %d/%d, " "retry in %.1fs: %s",
+            reason,
+            attempt,
+            self._max_attempts,
+            delay,
+            imdb_id.value,
+        )
+
+        await asyncio.sleep(delay)
+
+    @staticmethod
+    def _extract_tmdb_id(imdb_id: IMDBId, payload: dict[str, Any]) -> int | None:
+        movies = payload.get("movie_results")
+
+        if not isinstance(movies, list):
+            raise TMDBError(
+                f"Unexpected TMDB response for {imdb_id.value}: "
+                "missing movie_results"
+            )
+
+        if not movies:
+            return None
+
+        return movies[0]["id"]
+
+    @staticmethod
+    def _parse_movie(imdb_id: IMDBId, payload: dict[str, Any]) -> FetchResult:
+        try:
+            movie = MovieData(
+                title=payload["title"],
+                original_title=payload["original_title"],
+                overview=payload.get("overview"),
+                poster_path=payload.get("poster_path"),
+            )
+        except (KeyError, TypeError) as exc:
+            raise TMDBError(f"Invalid movie data returned for {imdb_id.value}") from exc
+
+        return FetchResult(imdb_id=imdb_id, status=FetchStatus.SUCCESS, movie=movie)

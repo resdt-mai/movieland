@@ -5,6 +5,7 @@ from fastapi import FastAPI
 
 from bootstrap import bootstrap
 from logger import setup_logging
+from movie.api.router import router as movie_router
 from movie_source.api.router import router as movie_sources_router
 from settings import Settings
 
@@ -22,6 +23,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
 
 app = FastAPI(lifespan=lifespan)
 app.include_router(movie_sources_router)
+app.include_router(movie_router)
 
 
 @app.get("/")

@@ -3,17 +3,13 @@ import logging
 import time
 from typing import Any, Optional
 
-import httpx
+from httpx import URL, AsyncClient, TransportError
 
 from movie_source.application.dto import ProviderMovieData
 from movie_source.application.errors import ProviderError
 from movie_source.application.services import IProviderService
-from movie_source.domain.value_objects import (
-    IMDBId,
-    KinoPoiskId,
-    MovieKey,
-    ProviderMovieId,
-)
+from movie_source.domain.value_objects import MovieKey
+from shared.domain.value_objects import IMDBId, KinoPoiskId, ProviderMovieId
 
 logger = logging.getLogger(__name__)
 
@@ -25,7 +21,7 @@ class HttpProviderService(IProviderService):
 
     def __init__(
         self,
-        client: httpx.AsyncClient,
+        client: AsyncClient,
         *,
         api_key: Optional[str] = None,
         token_param: str = "token",
@@ -51,7 +47,7 @@ class HttpProviderService(IProviderService):
         page_no = 0
         started = time.monotonic()
 
-        page_url: Optional[httpx.URL] = httpx.URL(self._movies_path).copy_set_param(
+        page_url: Optional[URL] = URL(self._movies_path).copy_set_param(
             "limit", self._page_size
         )
         seen_urls: set[str] = set()
@@ -117,15 +113,15 @@ class HttpProviderService(IProviderService):
 
         return list(movies.values())
 
-    def _resolve_next_page(self, next_page: str) -> httpx.URL:
-        url = httpx.URL(next_page)
+    def _resolve_next_page(self, next_page: str) -> URL:
+        url = URL(next_page)
         if url.is_absolute_url:
             base = self._client.base_url
             if (url.scheme, url.host, url.port) != (base.scheme, base.host, base.port):
                 raise ProviderError("next_page points to a foreign host")
         return url.copy_remove_param(self._token_param)
 
-    async def _fetch_page(self, page_url: httpx.URL) -> dict[str, Any]:
+    async def _fetch_page(self, page_url: URL) -> dict[str, Any]:
         request_url = (
             page_url.copy_set_param(self._token_param, self._api_key)
             if self._api_key
@@ -135,7 +131,7 @@ class HttpProviderService(IProviderService):
         for attempt in range(1, self._max_attempts + 1):
             try:
                 response = await self._client.get(request_url)
-            except httpx.TransportError as exc:
+            except TransportError as exc:
                 error: Exception = exc
                 reason = type(exc).__name__
             else:

@@ -1,8 +1,8 @@
 """init tables
 
-Revision ID: dc4e10d6012a
+Revision ID: 9c583ded4f9d
 Revises: 
-Create Date: 2026-11-11 23:16:27.227042
+Create Date: 2026-11-17 22:28:46.743259
 
 """
 from typing import Sequence, Union
@@ -12,7 +12,7 @@ import sqlalchemy as sa
 
 
 # revision identifiers, used by Alembic.
-revision: str = 'dc4e10d6012a'
+revision: str = '9c583ded4f9d'
 down_revision: Union[str, Sequence[str], None] = None
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
@@ -25,7 +25,7 @@ def upgrade() -> None:
     sa.Column('id', sa.Uuid(), nullable=False),
     sa.Column('imdb_id', sa.Text(), nullable=False),
     sa.Column('title', sa.Text(), nullable=False),
-    sa.Column('original_title', sa.Text(), nullable=True),
+    sa.Column('original_title', sa.Text(), nullable=False),
     sa.Column('overview', sa.Text(), nullable=True),
     sa.Column('poster_path', sa.Text(), nullable=True),
     sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),

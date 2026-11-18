@@ -1,11 +1,11 @@
 from typing import Callable
 
 from movie_source.domain.entities import MovieSource
+from shared.application.unit_of_work import MovieUnitOfWork
 
 from .commands import UpdateSourcesCommand
 from .dto import UpdateReport
 from .errors import PartialContentError, ProviderError
-from .ports import MovieSourceUnitOfWork
 from .services import IProviderService
 
 
@@ -13,7 +13,7 @@ class UpdateSourcesHandler:
 
     def __init__(
         self,
-        uow_factory: Callable[[], MovieSourceUnitOfWork],
+        uow_factory: Callable[[], MovieUnitOfWork],
         provider: IProviderService,
     ) -> None:
         self._uow_factory = uow_factory

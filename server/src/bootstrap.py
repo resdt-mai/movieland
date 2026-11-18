@@ -3,20 +3,21 @@ from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from functools import partial
 
-import httpx
+from httpx import AsyncClient, Limits, Timeout
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
+from movie.application.command_handlers import FetchMoviesHandler
+from movie.infrastructure.services import HTTPTMDBService
 from movie_source.application.command_handlers import UpdateSourcesHandler
-from movie_source.infrastructure.persistence.unit_of_work import (
-    SqlAlchemyMovieSourceUnitOfWork,
-)
 from movie_source.infrastructure.provider import HttpProviderService
 from settings import Settings
+from shared.infrastructure.persistence.unit_of_work import SqlAlchemyMovieUnitOfWork
 
 
 @dataclass(frozen=True, slots=True)
 class AppContainer:
     update_sources: UpdateSourcesHandler
+    fetch_movies: FetchMoviesHandler
 
 
 @asynccontextmanager
@@ -29,35 +30,40 @@ async def bootstrap(settings: Settings) -> AsyncGenerator[AppContainer]:
     )
     session_factory = async_sessionmaker(engine, expire_on_commit=False)
 
-    http_client = httpx.AsyncClient(
+    provider_http_client = AsyncClient(
         base_url=settings.provider_base_url,
-        timeout=httpx.Timeout(
+        timeout=Timeout(
             connect=settings.provider_connect_timeout,
             read=settings.provider_read_timeout,
             write=10.0,
             pool=5.0,
         ),
-        limits=httpx.Limits(max_connections=5, max_keepalive_connections=2),
+        limits=Limits(max_connections=5, max_keepalive_connections=2),
+    )
+    tmdb_http_client = AsyncClient(
+        base_url=settings.tmdb_base_url,
+        headers={
+            "Authorization": f"Bearer {settings.tmdb_api_token}",
+            "Accept": "application/json",
+        },
+        timeout=Timeout(15.0, connect=5.0),
     )
 
     try:
         provider = HttpProviderService(
-            http_client,
+            provider_http_client,
             api_key=settings.provider_api_key,
             page_size=settings.provider_page_size,
             max_attempts=settings.provider_max_attempts,
         )
-
-        movie_source_uow_factory = partial(
-            SqlAlchemyMovieSourceUnitOfWork,
-            session_factory,
-        )
-
+        tmdb = HTTPTMDBService(tmdb_http_client)
+        uow_factory = partial(SqlAlchemyMovieUnitOfWork, session_factory)
         yield AppContainer(
             update_sources=UpdateSourcesHandler(
-                uow_factory=movie_source_uow_factory,
+                uow_factory=uow_factory,
                 provider=provider,
             ),
+            fetch_movies=FetchMoviesHandler(uow_factory=uow_factory, tmdb_service=tmdb),
         )
     finally:
         await engine.dispose()

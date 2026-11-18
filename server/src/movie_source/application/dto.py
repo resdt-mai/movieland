@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 
-from movie_source.domain.value_objects import MovieKey, ProviderMovieId
+from movie_source.domain.value_objects import MovieKey
+from shared.domain.value_objects import ProviderMovieId
 
 
 @dataclass(frozen=True)

@@ -2,14 +2,8 @@ from typing import Any
 from uuid import UUID
 
 from movie_source.domain.entities import MovieSource
-from movie_source.domain.value_objects import (
-    IMDBId,
-    KinoPoiskId,
-    MovieId,
-    MovieKey,
-    ProviderMovieId,
-    SourceId,
-)
+from movie_source.domain.value_objects import IMDBId, KinoPoiskId, MovieKey
+from shared.domain.value_objects import MovieId, ProviderMovieId, SourceId
 from shared.infrastructure.persistence.tables import MovieSourcesTable
 
 

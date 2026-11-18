@@ -2,6 +2,7 @@ from datetime import datetime
 from typing import Optional
 from uuid import UUID
 
+from sqlalchemy import UUID as SqlalchemyUUID
 from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Text, func
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -11,11 +12,11 @@ from .base import Base
 class MoviesTable(Base):
     __tablename__ = "movies"
 
-    id: Mapped[UUID] = mapped_column(primary_key=True)
+    id: Mapped[str] = mapped_column(SqlalchemyUUID, primary_key=True)
     imdb_id: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
 
     title: Mapped[str] = mapped_column(Text, nullable=False)
-    original_title: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    original_title: Mapped[str] = mapped_column(Text, nullable=False)
     overview: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     poster_path: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 

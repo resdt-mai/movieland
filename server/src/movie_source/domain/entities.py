@@ -1,8 +1,10 @@
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Optional, Self
 
-from .value_objects import MovieId, MovieKey, ProviderMovieId, SourceId
+from shared.domain.value_objects import MovieId, ProviderMovieId, SourceId
+
+from .value_objects import MovieKey
 
 
 @dataclass
@@ -38,5 +40,18 @@ class MovieSource:
     def deactivate(self) -> None:
         self.is_active = False
 
-    def mark_mapping_attempted(self, at: datetime) -> None:
-        self.mapping_attempted_at = at
+    def map_movie(self, movie_id: MovieId, attempted_at: datetime) -> None:
+        self.movie_id = movie_id
+        self.mapping_attempted_at = attempted_at
+
+    def mark_unresolved(self, attempted_at: datetime) -> None:
+        self.movie_id = None
+        self.mapping_attempted_at = attempted_at
+
+    def needs_mapping(self, now: datetime, retry_after: timedelta) -> bool:
+        if self.key.imdb_id is None:
+            return False
+
+        attempted_at = self.mapping_attempted_at
+        compared_to = now - retry_after
+        return not attempted_at or attempted_at <= compared_to

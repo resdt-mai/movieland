@@ -2,6 +2,9 @@ from abc import ABC, abstractmethod
 from types import TracebackType
 from typing import Optional, Self
 
+from movie.domain.repository import IMovieRepository
+from movie_source.domain.repository import IMovieSourceRepository
+
 
 class AsyncUnitOfWork(ABC):
 
@@ -25,3 +28,8 @@ class AsyncUnitOfWork(ABC):
 
     @abstractmethod
     async def rollback(self) -> None: ...
+
+
+class MovieUnitOfWork(AsyncUnitOfWork):
+    movie: IMovieRepository
+    movie_source: IMovieSourceRepository

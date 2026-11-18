@@ -33,6 +33,15 @@ class SqlAlchemyMovieSourceRepository(IMovieSourceRepository):
         result = await self._session.scalars(select(MovieSourcesTable))
         return [MovieSourceMapper.to_domain(row) for row in result]
 
+    async def get_active_orphans(self) -> list[MovieSource]:
+        stmt = select(MovieSourcesTable).where(
+            MovieSourcesTable.is_active.is_(True),
+            MovieSourcesTable.movie_id.is_(None),
+        )
+
+        result = await self._session.scalars(stmt)
+        return [MovieSourceMapper.to_domain(row) for row in result]
+
     async def save_many(self, sources: Iterable[MovieSource]) -> None:
         for batch in _batched(
             (MovieSourceMapper.to_row_values(s) for s in sources), _BATCH_SIZE

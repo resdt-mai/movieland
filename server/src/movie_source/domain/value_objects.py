@@ -1,43 +1,7 @@
-import uuid
 from dataclasses import dataclass
-from typing import Optional, Self
+from typing import Optional
 
-from shared.domain.value_objects import ComplexId
-
-
-class MovieId(ComplexId):
-
-    @classmethod
-    def new(cls) -> Self:
-        return cls(uuid.uuid4().hex)
-
-
-class SourceId(ComplexId):
-
-    @classmethod
-    def new(cls) -> Self:
-        return cls(uuid.uuid4().hex)
-
-
-class ProviderMovieId(ComplexId):
-
-    @classmethod
-    def new(cls) -> Self:
-        raise NotImplementedError
-
-
-class IMDBId(ComplexId):
-
-    @classmethod
-    def new(cls) -> Self:
-        return cls(uuid.uuid4().hex)
-
-
-class KinoPoiskId(ComplexId):
-
-    @classmethod
-    def new(cls) -> Self:
-        return cls(uuid.uuid4().hex)
+from shared.domain.value_objects import IMDBId, KinoPoiskId
 
 
 @dataclass(frozen=True)
