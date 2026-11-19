@@ -4,7 +4,7 @@ import { ApiError, getJson } from "./http";
 const MOVIES_PATH = "/movies";
 
 interface MovieCardDto {
-  id: string;
+  movie_id: string;
   title: string;
   poster_path: string | null;
 }
@@ -44,7 +44,7 @@ export async function getMovieCards({
 
   return {
     cards: data.cards.map((card) => ({
-      id: card.id,
+      movie_id: card.movie_id,
       title: card.title,
       posterPath: card.poster_path,
     })),
@@ -67,7 +67,7 @@ export async function getMovie(
     }
 
     return {
-      id: data.movie.id,
+      movie_id: data.movie.id,
       title: data.movie.title,
       originalTitle: data.movie.original_title,
       overview: data.movie.overview,

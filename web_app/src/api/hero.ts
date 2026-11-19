@@ -11,7 +11,7 @@ interface HeroSlideDto {
 
 function toHeroSlide(dto: HeroSlideDto): HeroSlide {
   return {
-    id: dto.id,
+    movie_id: dto.id,
     title: dto.title,
     overview: dto.overview,
     posterPath: dto.poster_path,
@@ -36,7 +36,7 @@ export async function getHeroSlides(
 
   return page.cards.map((card) =>
     toHeroSlide({
-      id: card.id,
+      id: card.movie_id,
       title: card.title,
       overview: null,
       poster_path: card.posterPath,

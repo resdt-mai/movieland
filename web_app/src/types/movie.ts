@@ -1,11 +1,11 @@
 export interface MovieCard {
-  id: string;
+  movie_id: string;
   title: string;
   posterPath: string | null;
 }
 
 export interface Movie {
-  id: string;
+  movie_id: string;
   title: string;
   originalTitle: string;
   overview: string | null;
@@ -18,7 +18,7 @@ export interface MoviePage {
 }
 
 export interface HeroSlide {
-  id: string;
+  movie_id: string;
   title: string;
   overview: string | null;
   posterPath: string | null;

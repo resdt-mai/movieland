@@ -14,7 +14,7 @@ export function MovieCard({ movie, rank }: MovieCardProps) {
 
   return (
     <Link
-      to={`/movie/${encodeURIComponent(movie.id)}`}
+      to={`/movie/${encodeURIComponent(movie.movie_id)}`}
       className="group relative block"
     >
       <div className="relative aspect-2/3 overflow-hidden rounded-lg bg-neutral-800">
