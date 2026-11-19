@@ -13,3 +13,10 @@ class MovieKey:
         ids = (self.imdb_id, self.kp_id)
         if all(not id for id in ids):
             raise ValueError("Key cannot be fully empty")
+
+
+@dataclass(frozen=True)
+class MovieData:
+    key: MovieKey
+    translation_title: Optional[str]
+    iframe_url: Optional[str]

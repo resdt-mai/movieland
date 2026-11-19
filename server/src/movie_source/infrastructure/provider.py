@@ -8,7 +8,7 @@ from httpx import URL, AsyncClient, TransportError
 from movie_source.application.dto import ProviderMovieData
 from movie_source.application.errors import ProviderError
 from movie_source.application.services import IProviderService
-from movie_source.domain.value_objects import MovieKey
+from movie_source.domain.value_objects import MovieData, MovieKey
 from shared.domain.value_objects import IMDBId, KinoPoiskId, ProviderMovieId
 
 logger = logging.getLogger(__name__)
@@ -182,15 +182,25 @@ class HttpProviderService(IProviderService):
         if not provider_id:
             return None
 
-        imdb = (raw.get("imdb_id") or "").strip()
-        kp = (raw.get("kinopoisk_id") or "").strip()
+        imdb = raw.get("imdb_id", "").strip()
+        kp = raw.get("kinopoisk_id", "").strip()
         if not imdb and not kp:
             return None
 
+        translation = raw.get("translation")
+        if not translation:
+            translation_title = None
+        else:
+            translation_title = translation.get("title")
+
         return ProviderMovieData(
             movie_id=ProviderMovieId(str(provider_id)),
-            key=MovieKey(
-                imdb_id=IMDBId(imdb) if imdb else None,
-                kp_id=KinoPoiskId(kp) if kp else None,
+            data=MovieData(
+                key=MovieKey(
+                    imdb_id=IMDBId(imdb) if imdb else None,
+                    kp_id=KinoPoiskId(kp) if kp else None,
+                ),
+                translation_title=translation_title,
+                iframe_url=raw.get("link", "").strip() or None,
             ),
         )

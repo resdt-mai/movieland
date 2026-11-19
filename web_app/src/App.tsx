@@ -22,7 +22,7 @@ export default function App() {
               </Container>
             }
           />
-          <Route path="/movie/:id" element={<MoviePage />} />
+          <Route path="/movie/:movieId" element={<MoviePage />} />
         </Routes>
       </main>
     </div>

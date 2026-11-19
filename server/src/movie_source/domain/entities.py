@@ -4,7 +4,7 @@ from typing import Optional, Self
 
 from shared.domain.value_objects import MovieId, ProviderMovieId, SourceId
 
-from .value_objects import MovieKey
+from .value_objects import MovieData
 
 
 @dataclass
@@ -12,33 +12,37 @@ class MovieSource:
     id: SourceId
     provider_movie_id: ProviderMovieId
     movie_id: Optional[MovieId]
-    key: MovieKey
-    is_active: bool
-    mapping_attempted_at: Optional[datetime] = None
+    data: MovieData
+    is_found: bool
+    mapping_attempted_at: Optional[datetime]
 
     @classmethod
-    def create(cls, provider_movie_id: ProviderMovieId, key: MovieKey) -> Self:
+    def create(cls, provider_movie_id: ProviderMovieId, data: MovieData) -> Self:
         return cls(
             id=SourceId.new(),
-            movie_id=None,
-            key=key,
             provider_movie_id=provider_movie_id,
-            is_active=True,
+            movie_id=None,
+            data=data,
+            is_found=True,
             mapping_attempted_at=None,
         )
 
-    def update_key(self, new_key: MovieKey) -> None:
-        if new_key.imdb_id != self.key.imdb_id:
+    @property
+    def is_active(self) -> bool:
+        return self.is_found and bool(self.data.iframe_url)
+
+    def update_data(self, new_data: MovieData) -> None:
+        if new_data.key.imdb_id != self.data.key.imdb_id:
             self.movie_id = None
             self.mapping_attempted_at = None
 
-        self.key = MovieKey(imdb_id=new_key.imdb_id, kp_id=new_key.kp_id)
+        self.data = new_data
 
-    def activate(self) -> None:
-        self.is_active = True
+    def mark_found(self) -> None:
+        self.is_found = True
 
-    def deactivate(self) -> None:
-        self.is_active = False
+    def mark_not_found(self) -> None:
+        self.is_found = False
 
     def map_movie(self, movie_id: MovieId, attempted_at: datetime) -> None:
         self.movie_id = movie_id
@@ -49,7 +53,7 @@ class MovieSource:
         self.mapping_attempted_at = attempted_at
 
     def needs_mapping(self, now: datetime, retry_after: timedelta) -> bool:
-        if self.key.imdb_id is None:
+        if self.data.key.imdb_id is None:
             return False
 
         attempted_at = self.mapping_attempted_at

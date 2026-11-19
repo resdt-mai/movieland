@@ -4,12 +4,18 @@ export interface MovieCard {
   posterPath: string | null;
 }
 
+export interface Player {
+  title: string;
+  iframeUrl: string;
+}
+
 export interface Movie {
   movieId: string;
   title: string;
   originalTitle: string;
   overview: string | null;
   posterPath: string | null;
+  players: Player[];
 }
 
 export interface MoviePage {

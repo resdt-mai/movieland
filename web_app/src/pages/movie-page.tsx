@@ -25,12 +25,12 @@ function MovieSkeleton() {
 }
 
 export function MoviePage() {
-  const { id = "" } = useParams();
-  const { data: movie, isPending, isError, refetch } = useMovie(id);
+  const { movieId = "" } = useParams();
+  const { data: movie, isPending, isError, refetch } = useMovie(movieId);
 
   useEffect(() => {
     window.scrollTo(0, 0);
-  }, [id]);
+  }, [movieId]);
 
   if (isPending) {
     return <MovieSkeleton />;
@@ -69,7 +69,11 @@ export function MoviePage() {
     <>
       <title>{`${movie.title} — ${SITE_NAME}`}</title>
       <MovieDetails movie={movie} />
-      <PlayerSection />
+      <PlayerSection
+        key={movie.movieId}
+        movieTitle={movie.title}
+        players={movie.players}
+      />
     </>
   );
 }

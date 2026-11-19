@@ -39,7 +39,7 @@ class FetchMoviesHandler:
             now = datetime.now(timezone.utc)
             candidates: dict[IMDBId, list[MovieSource]] = defaultdict(list)
             for source in sources:
-                imdb_id = source.key.imdb_id
+                imdb_id = source.data.key.imdb_id
                 if imdb_id is not None and source.needs_mapping(now, self._retry_after):
                     candidates[imdb_id].append(source)
 

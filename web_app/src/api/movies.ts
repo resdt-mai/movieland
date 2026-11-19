@@ -1,4 +1,4 @@
-import type { Movie, MoviePage, MovieShelf } from "../types/movie";
+import type { Movie, MoviePage, MovieShelf, Player } from "../types/movie";
 import { ApiError, getJson } from "./http";
 
 const MOVIES_PATH = "/movies";
@@ -9,12 +9,18 @@ interface MovieCardDto {
   poster_path: string | null;
 }
 
+interface PlayerDto {
+  title: string;
+  iframe_url: string;
+}
+
 interface MovieDto {
-  id: string;
+  movie_id: string;
   title: string;
   original_title: string;
   overview: string | null;
   poster_path: string | null;
+  players: PlayerDto[];
 }
 
 interface MovieCardsResponse {
@@ -51,6 +57,7 @@ export async function getMovieCards({
     total: data.total,
   };
 }
+
 export async function getTopNCards(
   n: number,
   signal?: AbortSignal,
@@ -69,13 +76,31 @@ export async function getTopNCards(
   };
 }
 
+const playerCollator = new Intl.Collator("ru", {
+  sensitivity: "base",
+  numeric: true,
+});
+
+function normalizeIframeUrl(url: string): string {
+  return url.startsWith("//") ? `https:${url}` : url;
+}
+
+function toPlayers(dtos: PlayerDto[]): Player[] {
+  return dtos
+    .map((dto) => ({
+      title: dto.title,
+      iframeUrl: normalizeIframeUrl(dto.iframe_url),
+    }))
+    .sort((a, b) => playerCollator.compare(a.title, b.title));
+}
+
 export async function getMovie(
-  id: string,
+  movieId: string,
   signal?: AbortSignal,
 ): Promise<Movie | null> {
   try {
     const data = await getJson<MovieResponse>(
-      `${MOVIES_PATH}/${encodeURIComponent(id)}`,
+      `${MOVIES_PATH}/${encodeURIComponent(movieId)}`,
       { signal },
     );
 
@@ -84,11 +109,12 @@ export async function getMovie(
     }
 
     return {
-      movieId: data.movie.id,
+      movieId: data.movie.movie_id,
       title: data.movie.title,
       originalTitle: data.movie.original_title,
       overview: data.movie.overview,
       posterPath: data.movie.poster_path,
+      players: toPlayers(data.movie.players),
     };
   } catch (error) {
     if (error instanceof ApiError && error.status === 404) {

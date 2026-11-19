@@ -41,15 +41,18 @@ class MovieSourcesTable(Base):
     )
 
     id: Mapped[UUID] = mapped_column(SqlAlchemyUUID, primary_key=True)
+    provider_movie_id: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
     movie_id: Mapped[Optional[str]] = mapped_column(
         ForeignKey("movies.id", ondelete="RESTRICT"),
         nullable=True,
         index=True,
     )
-    provider_movie_id: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
 
     imdb_id: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     kp_id: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+
+    translation_title: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    iframe_url: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
     is_active: Mapped[bool] = mapped_column(
         nullable=False,

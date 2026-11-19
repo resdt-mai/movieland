@@ -55,6 +55,8 @@ class SqlAlchemyMovieSourceRepository(IMovieSourceRepository):
                     "movie_id": excluded.movie_id,
                     "imdb_id": excluded.imdb_id,
                     "kp_id": excluded.kp_id,
+                    "translation_title": excluded.translation_title,
+                    "iframe_url": excluded.iframe_url,
                     "is_active": excluded.is_active,
                     "mapping_attempted_at": excluded.mapping_attempted_at,
                     "updated_at": func.now(),
@@ -63,6 +65,10 @@ class SqlAlchemyMovieSourceRepository(IMovieSourceRepository):
                     MovieSourcesTable.movie_id.is_distinct_from(excluded.movie_id),
                     MovieSourcesTable.imdb_id.is_distinct_from(excluded.imdb_id),
                     MovieSourcesTable.kp_id.is_distinct_from(excluded.kp_id),
+                    MovieSourcesTable.translation_title.is_distinct_from(
+                        excluded.translation_title
+                    ),
+                    MovieSourcesTable.iframe_url.is_distinct_from(excluded.iframe_url),
                     MovieSourcesTable.is_active.is_distinct_from(excluded.is_active),
                     MovieSourcesTable.mapping_attempted_at.is_distinct_from(
                         excluded.mapping_attempted_at

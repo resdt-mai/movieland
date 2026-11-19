@@ -6,7 +6,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from shared.domain.value_objects import MovieId
 from shared.infrastructure.persistence.tables import MovieSourcesTable, MoviesTable
 
-from .dto import HeroSlide, MovieCard, MovieCardsPaginationResult, MovieDetails
+from .dto import (
+    HeroSlide,
+    MovieCard,
+    MovieCardsPaginationResult,
+    MovieDetails,
+    MoviePlayer,
+)
 from .queries import HeroQuery, MovieCardsQuery, MovieQuery, TopNQuery
 
 
@@ -55,16 +61,7 @@ class MovieHandler:
         self._session = session_factory()
 
     async def execute(self, query: MovieQuery) -> Optional[MovieDetails]:
-        has_active_source = (
-            exists()
-            .where(
-                MovieSourcesTable.movie_id == MoviesTable.id,
-                MovieSourcesTable.is_active.is_(True),
-            )
-            .correlate(MoviesTable)
-        )
-
-        stmt = select(
+        movie_stmt = select(
             MoviesTable.id,
             MoviesTable.title,
             MoviesTable.original_title,
@@ -72,13 +69,27 @@ class MovieHandler:
             MoviesTable.poster_path,
         ).where(
             MoviesTable.id == query.movie_id.value,
-            has_active_source,
+            exists().where(
+                MovieSourcesTable.movie_id == MoviesTable.id,
+                MovieSourcesTable.is_active.is_(True),
+            ),
         )
 
-        row = (await self._session.execute(stmt)).one_or_none()
+        row = (await self._session.execute(movie_stmt)).one_or_none()
 
         if row is None:
             return None
+
+        players_stmt = select(
+            MovieSourcesTable.translation_title,
+            MovieSourcesTable.iframe_url,
+        ).where(
+            MovieSourcesTable.movie_id == query.movie_id.value,
+            MovieSourcesTable.is_active.is_(True),
+            MovieSourcesTable.iframe_url.is_not(None),
+        )
+
+        player_rows = (await self._session.execute(players_stmt)).all()
 
         return MovieDetails(
             movie_id=MovieId(str(row.id)),
@@ -86,6 +97,13 @@ class MovieHandler:
             original_title=row.original_title,
             overview=row.overview,
             poster_path=row.poster_path,
+            players=[
+                MoviePlayer(
+                    title=player.translation_title,
+                    iframe_url=player.iframe_url,
+                )
+                for player in player_rows
+            ],
         )
 
 

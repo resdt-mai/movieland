@@ -11,7 +11,7 @@ class MovieMapper:
     @staticmethod
     def to_domain(row: MoviesTable) -> Movie:
         return Movie(
-            id=MovieId(row.id),
+            id=MovieId(str(row.id)),
             imdb_id=IMDBId(row.imdb_id),
             data=MovieData(
                 title=row.title,
