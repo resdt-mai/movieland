@@ -75,7 +75,7 @@ function CatalogContent() {
         className={`${GRID_CLASS} transition-opacity ${isPlaceholderData ? "opacity-60" : ""}`}
       >
         {data.cards.map((card) => (
-          <MovieCard key={card.movie_id} movie={card} />
+          <MovieCard key={card.movieId} movie={card} />
         ))}
       </div>
       <Pagination page={page} totalPages={totalPages} createHref={createHref} />

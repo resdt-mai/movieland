@@ -59,10 +59,9 @@ class MovieDetails:
 
 
 @dataclass(frozen=True)
-class Hero:
+class HeroSlide:
     movie_id: MovieId
     title: str
-    original_title: str
     overview: str
     poster_path: str
 
@@ -70,7 +69,6 @@ class Hero:
         return {
             "movie_id": self.movie_id.value,
             "title": self.title,
-            "original_title": self.original_title,
             "overview": self.overview,
             "poster_path": self.poster_path,
         }

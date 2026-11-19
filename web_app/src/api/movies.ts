@@ -1,4 +1,4 @@
-import type { Movie, MoviePage } from "../types/movie";
+import type { Movie, MoviePage, MovieShelf } from "../types/movie";
 import { ApiError, getJson } from "./http";
 
 const MOVIES_PATH = "/movies";
@@ -44,11 +44,28 @@ export async function getMovieCards({
 
   return {
     cards: data.cards.map((card) => ({
-      movie_id: card.movie_id,
+      movieId: card.movie_id,
       title: card.title,
       posterPath: card.poster_path,
     })),
     total: data.total,
+  };
+}
+export async function getTopNCards(
+  n: number,
+  signal?: AbortSignal,
+): Promise<MovieShelf> {
+  const data = await getJson<MovieCardsResponse>(`${MOVIES_PATH}/top`, {
+    params: { n },
+    signal,
+  });
+
+  return {
+    cards: data.cards.map((card) => ({
+      movieId: card.movie_id,
+      title: card.title,
+      posterPath: card.poster_path,
+    })),
   };
 }
 
@@ -67,7 +84,7 @@ export async function getMovie(
     }
 
     return {
-      movie_id: data.movie.id,
+      movieId: data.movie.id,
       title: data.movie.title,
       originalTitle: data.movie.original_title,
       overview: data.movie.overview,

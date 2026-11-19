@@ -50,7 +50,7 @@ function HeroSlideView({ slide, active }: HeroSlideViewProps) {
             </p>
           )}
           <Link
-            to={`/movie/${encodeURIComponent(slide.movie_id)}`}
+            to={`/movie/${encodeURIComponent(slide.movieId)}`}
             className="mt-8 inline-block rounded-lg bg-white px-8 py-3 font-semibold text-black transition-colors hover:bg-neutral-200"
           >
             Смотреть
@@ -119,7 +119,7 @@ export function HeroSlider() {
       <div className="grid" aria-live={paused ? "polite" : "off"}>
         {slides.map((slide, i) => (
           <HeroSlideView
-            key={slide.movie_id}
+            key={slide.movieId}
             slide={slide}
             active={i === activeIndex}
           />
@@ -146,7 +146,7 @@ export function HeroSlider() {
           <div className="absolute inset-x-0 bottom-4 flex justify-center gap-2">
             {slides.map((slide, i) => (
               <button
-                key={slide.movie_id}
+                key={slide.movieId}
                 type="button"
                 aria-label={`Слайд ${i + 1} из ${count}`}
                 aria-current={i === activeIndex ? "true" : undefined}

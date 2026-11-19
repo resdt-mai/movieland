@@ -1,11 +1,11 @@
 export interface MovieCard {
-  movie_id: string;
+  movieId: string;
   title: string;
   posterPath: string | null;
 }
 
 export interface Movie {
-  movie_id: string;
+  movieId: string;
   title: string;
   originalTitle: string;
   overview: string | null;
@@ -17,8 +17,12 @@ export interface MoviePage {
   total: number;
 }
 
+export interface MovieShelf {
+  cards: MovieCard[];
+}
+
 export interface HeroSlide {
-  movie_id: string;
+  movieId: string;
   title: string;
   overview: string | null;
   posterPath: string | null;

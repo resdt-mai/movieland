@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from shared.domain.value_objects import MovieId
 from shared.infrastructure.persistence.tables import MovieSourcesTable, MoviesTable
 
-from .dto import Hero, MovieCard, MovieCardsPaginationResult, MovieDetails
+from .dto import HeroSlide, MovieCard, MovieCardsPaginationResult, MovieDetails
 from .queries import HeroQuery, MovieCardsQuery, MovieQuery, TopNQuery
 
 
@@ -94,7 +94,7 @@ class HeroesHandler:
     def __init__(self, session_factory: Callable[[], AsyncSession]) -> None:
         self._session = session_factory()
 
-    async def execute(self, query: HeroQuery) -> list[Hero]:
+    async def execute(self, query: HeroQuery) -> list[HeroSlide]:
         has_active_source = (
             exists()
             .where(
@@ -108,7 +108,6 @@ class HeroesHandler:
             select(
                 MoviesTable.id,
                 MoviesTable.title,
-                MoviesTable.original_title,
                 MoviesTable.overview,
                 MoviesTable.poster_path,
             )
@@ -123,14 +122,13 @@ class HeroesHandler:
         result = await self._session.execute(stmt)
 
         return [
-            Hero(
+            HeroSlide(
                 movie_id=MovieId(str(id)),
                 title=title,
-                original_title=original_title,
                 overview=overview,
                 poster_path=poster_path,
             )
-            for id, title, original_title, overview, poster_path in result.all()
+            for id, title, overview, poster_path in result.all()
         ]
 
 

@@ -21,11 +21,11 @@ async def get_movie_cards(
     return {"cards": [c.to_record() for c in cards.items], "total": cards.total}
 
 
-@router.get("/heroes")
+@router.get("/hero_slides")
 async def get_heroes(count: int, container: AppContainer = Depends(get_container)):
     query = HeroQuery(count)
-    cards = await container.get_heroes.execute(query)
-    return {"cards": [c.to_record() for c in cards]}
+    slides = await container.get_heroes.execute(query)
+    return {"slides": [s.to_record() for s in slides]}
 
 
 @router.get("/top")

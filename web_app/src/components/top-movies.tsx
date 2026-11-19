@@ -74,7 +74,7 @@ export function TopMovies() {
         {data && (
           <ul ref={listRef} className={LIST_CLASS}>
             {data.map((card, index) => (
-              <li key={card.movie_id} className={ITEM_CLASS}>
+              <li key={card.movieId} className={ITEM_CLASS}>
                 <MovieCard movie={card} rank={index + 1} />
               </li>
             ))}
