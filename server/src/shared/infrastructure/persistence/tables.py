@@ -1,9 +1,20 @@
+import uuid
 from datetime import datetime
 from typing import Optional
-from uuid import UUID
 
-from sqlalchemy import UUID as SqlAlchemyUUID
-from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, Text, func
+from sqlalchemy import (
+    REAL,
+    UUID,
+    BigInteger,
+    Boolean,
+    CheckConstraint,
+    Date,
+    DateTime,
+    ForeignKey,
+    Integer,
+    Text,
+    func,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .base import Base
@@ -12,13 +23,27 @@ from .base import Base
 class MoviesTable(Base):
     __tablename__ = "movies"
 
-    id: Mapped[UUID] = mapped_column(SqlAlchemyUUID, primary_key=True)
+    id: Mapped[uuid.UUID] = mapped_column(UUID, primary_key=True)
     imdb_id: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
 
     title: Mapped[str] = mapped_column(Text, nullable=False)
     original_title: Mapped[str] = mapped_column(Text, nullable=False)
     overview: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     poster_path: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    backdrop_path: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    is_adult: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        default=True,
+        server_default="true",
+    )
+    budget: Mapped[int] = mapped_column(BigInteger, nullable=True)
+    revenue: Mapped[int] = mapped_column(BigInteger, nullable=True)
+    popularity: Mapped[float] = mapped_column(REAL, nullable=True)
+    vote_average: Mapped[float] = mapped_column(REAL, nullable=True)
+    vote_count: Mapped[int] = mapped_column(Integer, nullable=True)
+    release_date: Mapped[datetime] = mapped_column(Date, nullable=True)
+    runtime: Mapped[int] = mapped_column(Integer, nullable=True)
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
@@ -40,7 +65,7 @@ class MovieSourcesTable(Base):
         ),
     )
 
-    id: Mapped[UUID] = mapped_column(SqlAlchemyUUID, primary_key=True)
+    id: Mapped[uuid.UUID] = mapped_column(UUID, primary_key=True)
     provider_movie_id: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
     movie_id: Mapped[Optional[str]] = mapped_column(
         ForeignKey("movies.id", ondelete="RESTRICT"),

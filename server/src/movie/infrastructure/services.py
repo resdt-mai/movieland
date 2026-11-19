@@ -3,6 +3,7 @@ import logging
 import time
 from asyncio import Semaphore
 from collections.abc import Iterable
+from datetime import datetime
 from typing import Any, Iterable, Optional
 
 from aiolimiter import AsyncLimiter
@@ -116,7 +117,8 @@ class HTTPTMDBService(ITMDBService):
 
                 if tmdb_id is None:
                     return FetchResultDto(
-                        imdb_id=imdb_id, status=FetchStatusDto.NOT_FOUND
+                        imdb_id=imdb_id,
+                        status=FetchStatusDto.NOT_FOUND,
                     )
 
                 async with self._semaphore:
@@ -203,11 +205,26 @@ class HTTPTMDBService(ITMDBService):
     @staticmethod
     def _parse_movie(imdb_id: IMDBId, payload: dict[str, Any]) -> FetchResultDto:
         try:
+            release_date = payload.get("release_date", "").strip()
+            try:
+                release_date = datetime.fromisoformat(release_date)
+            except Exception:
+                release_date = None
+
             movie = MovieDetails(
                 title=payload["title"],
                 original_title=payload["original_title"],
                 overview=payload.get("overview"),
                 poster_path=payload.get("poster_path"),
+                backdrop_path=payload.get("backdrop_path"),
+                is_adult=payload.get("adult", True),
+                budget=payload.get("budget"),
+                revenue=payload.get("revenue"),
+                popularity=payload.get("popularity"),
+                vote_average=payload.get("vote_average"),
+                vote_count=payload.get("vote_count"),
+                release_date=release_date,
+                runtime=payload.get("runtime"),
             )
         except (KeyError, TypeError) as exc:
             raise TMDBError(f"Invalid movie data returned for {imdb_id.value}") from exc
