@@ -7,11 +7,11 @@ from shared.domain.value_objects import MovieId
 from shared.infrastructure.persistence.tables import MovieSourcesTable, MoviesTable
 
 from .dto import (
-    HeroSlide,
-    MovieCard,
-    MovieCardsPaginationResult,
-    MovieDetails,
-    MoviePlayer,
+    HeroSlideDto,
+    MovieCardDto,
+    MovieCardsPaginationResultDto,
+    MovieDetailsDto,
+    MoviePlayerDto,
 )
 from .queries import HeroQuery, MovieCardsQuery, MovieQuery, TopNQuery
 
@@ -21,7 +21,7 @@ class MovieCardsHandler:
     def __init__(self, session_factory: Callable[[], AsyncSession]) -> None:
         self._session = session_factory()
 
-    async def execute(self, query: MovieCardsQuery) -> MovieCardsPaginationResult:
+    async def execute(self, query: MovieCardsQuery) -> MovieCardsPaginationResultDto:
         has_active_source = (
             exists()
             .where(
@@ -48,11 +48,13 @@ class MovieCardsHandler:
         result = await self._session.execute(stmt)
 
         items = [
-            MovieCard(movie_id=MovieId(str(id)), title=title, poster_path=poster_path)
+            MovieCardDto(
+                movie_id=MovieId(str(id)), title=title, poster_path=poster_path
+            )
             for id, title, poster_path in result.all()
         ]
 
-        return MovieCardsPaginationResult(items=items, total=total)
+        return MovieCardsPaginationResultDto(items=items, total=total)
 
 
 class MovieHandler:
@@ -60,7 +62,7 @@ class MovieHandler:
     def __init__(self, session_factory: Callable[[], AsyncSession]) -> None:
         self._session = session_factory()
 
-    async def execute(self, query: MovieQuery) -> Optional[MovieDetails]:
+    async def execute(self, query: MovieQuery) -> Optional[MovieDetailsDto]:
         movie_stmt = select(
             MoviesTable.id,
             MoviesTable.title,
@@ -91,14 +93,14 @@ class MovieHandler:
 
         player_rows = (await self._session.execute(players_stmt)).all()
 
-        return MovieDetails(
+        return MovieDetailsDto(
             movie_id=MovieId(str(row.id)),
             title=row.title,
             original_title=row.original_title,
             overview=row.overview,
             poster_path=row.poster_path,
             players=[
-                MoviePlayer(
+                MoviePlayerDto(
                     title=player.translation_title,
                     iframe_url=player.iframe_url,
                 )
@@ -112,7 +114,7 @@ class HeroesHandler:
     def __init__(self, session_factory: Callable[[], AsyncSession]) -> None:
         self._session = session_factory()
 
-    async def execute(self, query: HeroQuery) -> list[HeroSlide]:
+    async def execute(self, query: HeroQuery) -> list[HeroSlideDto]:
         has_active_source = (
             exists()
             .where(
@@ -140,7 +142,7 @@ class HeroesHandler:
         result = await self._session.execute(stmt)
 
         return [
-            HeroSlide(
+            HeroSlideDto(
                 movie_id=MovieId(str(id)),
                 title=title,
                 overview=overview,
@@ -155,7 +157,7 @@ class TopNHandler:
     def __init__(self, session_factory: Callable[[], AsyncSession]) -> None:
         self._session = session_factory()
 
-    async def execute(self, query: TopNQuery) -> list[MovieCard]:
+    async def execute(self, query: TopNQuery) -> list[MovieCardDto]:
         has_active_source = (
             exists()
             .where(
@@ -174,6 +176,8 @@ class TopNHandler:
         result = await self._session.execute(stmt)
 
         return [
-            MovieCard(movie_id=MovieId(str(id)), title=title, poster_path=poster_path)
+            MovieCardDto(
+                movie_id=MovieId(str(id)), title=title, poster_path=poster_path
+            )
             for id, title, poster_path in result.all()
         ]

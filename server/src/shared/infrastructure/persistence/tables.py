@@ -3,7 +3,7 @@ from typing import Optional
 from uuid import UUID
 
 from sqlalchemy import UUID as SqlAlchemyUUID
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Text, func
+from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, Text, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .base import Base
@@ -55,6 +55,7 @@ class MovieSourcesTable(Base):
     iframe_url: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
     is_active: Mapped[bool] = mapped_column(
+        Boolean,
         nullable=False,
         default=True,
         server_default="true",

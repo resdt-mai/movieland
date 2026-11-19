@@ -2,26 +2,26 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Any, Optional
 
-from movie.domain.value_objects import MovieData
+from movie.domain.value_objects import MovieDetails
 from shared.domain.value_objects import IMDBId, MovieId
 
 
-class FetchStatus(Enum):
+class FetchStatusDto(Enum):
     SUCCESS = "success"
     NOT_FOUND = "not_found"
     FAILED = "failed"
 
 
 @dataclass(frozen=True)
-class FetchResult:
+class FetchResultDto:
     imdb_id: IMDBId
-    status: FetchStatus
-    movie: Optional[MovieData] = None
+    status: FetchStatusDto
+    movie: Optional[MovieDetails] = None
     error: Optional[str] = None
 
 
 @dataclass(frozen=True)
-class MovieCard:
+class MovieCardDto:
     movie_id: MovieId
     title: str
     poster_path: Optional[str]
@@ -35,13 +35,13 @@ class MovieCard:
 
 
 @dataclass(frozen=True)
-class MovieCardsPaginationResult:
-    items: list[MovieCard]
+class MovieCardsPaginationResultDto:
+    items: list[MovieCardDto]
     total: int
 
 
 @dataclass(frozen=True)
-class MoviePlayer:
+class MoviePlayerDto:
     title: Optional[str]
     iframe_url: str
 
@@ -53,13 +53,13 @@ class MoviePlayer:
 
 
 @dataclass(frozen=True)
-class MovieDetails:
+class MovieDetailsDto:
     movie_id: MovieId
     title: str
     original_title: str
     overview: Optional[str]
     poster_path: Optional[str]
-    players: list[MoviePlayer]
+    players: list[MoviePlayerDto]
 
     def to_record(self) -> dict[str, Any]:
         return {
@@ -73,7 +73,7 @@ class MovieDetails:
 
 
 @dataclass(frozen=True)
-class HeroSlide:
+class HeroSlideDto:
     movie_id: MovieId
     title: str
     overview: str

@@ -8,9 +8,9 @@ from typing import Any, Iterable, Optional
 from aiolimiter import AsyncLimiter
 from httpx import AsyncClient, Response, TransportError
 
-from movie.application.dto import FetchResult, FetchStatus
+from movie.application.dto import FetchResultDto, FetchStatusDto
 from movie.application.services import ITMDBService
-from movie.domain.value_objects import MovieData
+from movie.domain.value_objects import MovieDetails
 from shared.domain.value_objects import IMDBId
 
 from .errors import TMDBError
@@ -37,7 +37,7 @@ class HTTPTMDBService(ITMDBService):
         self._max_attempts = max_attempts
         self._backoff_base = backoff_base
 
-    async def fetch_movies(self, imdb_ids: Iterable[IMDBId]) -> list[FetchResult]:
+    async def fetch_movies(self, imdb_ids: Iterable[IMDBId]) -> list[FetchResultDto]:
         unique_ids = list(dict.fromkeys(imdb_ids))
         total = len(unique_ids)
 
@@ -51,9 +51,9 @@ class HTTPTMDBService(ITMDBService):
         tasks = [self._fetch_one(imdb_id) for imdb_id in unique_ids]
         results = await asyncio.gather(*tasks)
 
-        successes = sum(r.status == FetchStatus.SUCCESS for r in results)
-        not_found = sum(r.status == FetchStatus.NOT_FOUND for r in results)
-        failures = sum(r.status == FetchStatus.FAILED for r in results)
+        successes = sum(r.status == FetchStatusDto.SUCCESS for r in results)
+        not_found = sum(r.status == FetchStatusDto.NOT_FOUND for r in results)
+        failures = sum(r.status == FetchStatusDto.FAILED for r in results)
 
         elapsed = time.monotonic() - started
 
@@ -72,7 +72,7 @@ class HTTPTMDBService(ITMDBService):
 
         return results
 
-    async def _fetch_one(self, imdb_id: IMDBId) -> FetchResult:
+    async def _fetch_one(self, imdb_id: IMDBId) -> FetchResultDto:
         for attempt in range(1, self._max_attempts + 1):
             try:
                 async with self._semaphore:
@@ -92,9 +92,9 @@ class HTTPTMDBService(ITMDBService):
                         )
                         continue
 
-                    return FetchResult(
+                    return FetchResultDto(
                         imdb_id=imdb_id,
-                        status=FetchStatus.FAILED,
+                        status=FetchStatusDto.FAILED,
                         error=f"TMDB returned {response.status_code}",
                     )
 
@@ -104,9 +104,9 @@ class HTTPTMDBService(ITMDBService):
                             f"TMDB authentication failed: " f"{response.status_code}"
                         )
 
-                    return FetchResult(
+                    return FetchResultDto(
                         imdb_id=imdb_id,
-                        status=FetchStatus.FAILED,
+                        status=FetchStatusDto.FAILED,
                         error=f"TMDB returned {response.status_code}",
                     )
 
@@ -115,7 +115,9 @@ class HTTPTMDBService(ITMDBService):
                 tmdb_id = self._extract_tmdb_id(imdb_id, payload)
 
                 if tmdb_id is None:
-                    return FetchResult(imdb_id=imdb_id, status=FetchStatus.NOT_FOUND)
+                    return FetchResultDto(
+                        imdb_id=imdb_id, status=FetchStatusDto.NOT_FOUND
+                    )
 
                 async with self._semaphore:
                     async with self._limiter:
@@ -134,9 +136,9 @@ class HTTPTMDBService(ITMDBService):
                         imdb_id,
                     )
 
-                    return FetchResult(
+                    return FetchResultDto(
                         imdb_id=imdb_id,
-                        status=FetchStatus.FAILED,
+                        status=FetchStatusDto.FAILED,
                         error=str(exc),
                     )
 
@@ -199,9 +201,9 @@ class HTTPTMDBService(ITMDBService):
         return movies[0]["id"]
 
     @staticmethod
-    def _parse_movie(imdb_id: IMDBId, payload: dict[str, Any]) -> FetchResult:
+    def _parse_movie(imdb_id: IMDBId, payload: dict[str, Any]) -> FetchResultDto:
         try:
-            movie = MovieData(
+            movie = MovieDetails(
                 title=payload["title"],
                 original_title=payload["original_title"],
                 overview=payload.get("overview"),
@@ -210,4 +212,6 @@ class HTTPTMDBService(ITMDBService):
         except (KeyError, TypeError) as exc:
             raise TMDBError(f"Invalid movie data returned for {imdb_id.value}") from exc
 
-        return FetchResult(imdb_id=imdb_id, status=FetchStatus.SUCCESS, movie=movie)
+        return FetchResultDto(
+            imdb_id=imdb_id, status=FetchStatusDto.SUCCESS, movie=movie
+        )

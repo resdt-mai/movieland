@@ -9,7 +9,7 @@ from shared.application.unit_of_work import MovieUnitOfWork
 from shared.domain.value_objects import IMDBId
 
 from .commands import FetchMoviesCommand
-from .dto import FetchStatus
+from .dto import FetchStatusDto
 from .errors import InvalidTMDBResponseFormatError
 from .services import ITMDBService
 
@@ -71,14 +71,14 @@ class FetchMoviesHandler:
             updated_sources: list[MovieSource] = []
 
             new_movies: list[Movie] = []
-            successes = [r for r in results if r.status == FetchStatus.SUCCESS]
+            successes = [r for r in results if r.status == FetchStatusDto.SUCCESS]
             for result in successes:
                 if not result.movie:
                     raise InvalidTMDBResponseFormatError
 
                 movie = Movie.create(
                     imdb_id=result.imdb_id,
-                    movie_data=result.movie,
+                    movie_details=result.movie,
                     fetched_at=now,
                 )
                 new_movies.append(movie)
@@ -88,7 +88,7 @@ class FetchMoviesHandler:
                     source.map_movie(movie_id=movie.id, attempted_at=now)
                     updated_sources.append(source)
 
-            not_founds = [r for r in results if r.status == FetchStatus.NOT_FOUND]
+            not_founds = [r for r in results if r.status == FetchStatusDto.NOT_FOUND]
             for result in not_founds:
                 matched_sources = sources.get(result.imdb_id, [])
                 for source in matched_sources:

@@ -4,30 +4,30 @@ from typing import Self
 
 from shared.domain.value_objects import IMDBId, MovieId
 
-from .value_objects import MovieData
+from .value_objects import MovieDetails
 
 
 @dataclass
 class Movie:
     id: MovieId
     imdb_id: IMDBId
-    data: MovieData
+    details: MovieDetails
     fetched_at: datetime
 
     @classmethod
     def create(
         cls,
         imdb_id: IMDBId,
-        movie_data: MovieData,
+        movie_details: MovieDetails,
         fetched_at: datetime,
     ) -> Self:
         return cls(
             id=MovieId.new(),
             imdb_id=imdb_id,
-            data=movie_data,
+            details=movie_details,
             fetched_at=fetched_at,
         )
 
-    def update_data(self, new_data: MovieData, timestamp: datetime) -> None:
-        self.data = new_data
+    def update_details(self, new_details: MovieDetails, timestamp: datetime) -> None:
+        self.details = new_details
         self.fetched_at = timestamp

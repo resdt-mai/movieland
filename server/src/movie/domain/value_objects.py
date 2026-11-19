@@ -3,7 +3,7 @@ from typing import Optional
 
 
 @dataclass(frozen=True)
-class MovieData:
+class MovieDetails:
     title: str
     original_title: str
     overview: Optional[str]
