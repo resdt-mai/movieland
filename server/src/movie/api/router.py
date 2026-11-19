@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends
 
 from bootstrap import AppContainer
 from movie.application.commands import FetchMoviesCommand
-from movie.application.queries import MovieCardsQuery, MovieQuery
+from movie.application.queries import HeroQuery, MovieCardsQuery, MovieQuery, TopNQuery
 from shared.domain.value_objects import MovieId
 
 from .dependencies import get_container
@@ -19,6 +19,20 @@ async def get_movie_cards(
     query = MovieCardsQuery(page=page, page_size=page_size)
     cards = await container.get_movie_cards.execute(query)
     return {"cards": [c.to_record() for c in cards.items], "total": cards.total}
+
+
+@router.get("/heroes")
+async def get_heroes(count: int, container: AppContainer = Depends(get_container)):
+    query = HeroQuery(count)
+    cards = await container.get_heroes.execute(query)
+    return {"cards": [c.to_record() for c in cards]}
+
+
+@router.get("/top")
+async def get_top_n(n: int, container: AppContainer = Depends(get_container)):
+    query = TopNQuery(n)
+    cards = await container.get_top_n.execute(query)
+    return {"cards": [c.to_record() for c in cards]}
 
 
 @router.post("/fetch")

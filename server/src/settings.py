@@ -1,5 +1,6 @@
 import os
 from dataclasses import dataclass
+from datetime import timedelta
 
 
 @dataclass(frozen=True, slots=True)
@@ -16,6 +17,7 @@ class Settings:
     provider_read_timeout: float = 30.0
     provider_page_size: int = 100
     provider_max_attempts: int = 3
+    provider_retry_period: timedelta = timedelta(days=1)
 
     tmdb_base_url: str = os.environ["TMDB_BASE_URL"]
     tmdb_api_token: str = os.environ["TMDB_API_TOKEN"]

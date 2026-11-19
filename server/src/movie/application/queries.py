@@ -25,3 +25,21 @@ class MovieCardsQuery:
 @dataclass(frozen=True)
 class MovieQuery:
     movie_id: MovieId
+
+
+@dataclass(frozen=True)
+class HeroQuery:
+    count: int
+
+    def __post_init__(self) -> None:
+        if self.count < 1:
+            raise ValueError("Hero count must be at least 1")
+
+
+@dataclass(frozen=True)
+class TopNQuery:
+    n: int
+
+    def __post_init__(self) -> None:
+        if self.n < 1:
+            raise ValueError("Top count must be at least 1")

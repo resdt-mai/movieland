@@ -20,9 +20,11 @@ class FetchMoviesHandler:
         self,
         uow_factory: Callable[[], MovieUnitOfWork],
         tmdb_service: ITMDBService,
+        retry_after: timedelta,
     ) -> None:
         self._uow_factory = uow_factory
         self._tmdb_service = tmdb_service
+        self._retry_after = retry_after
 
     async def execute(self, command: FetchMoviesCommand) -> None:
         unresolved_sources = await self._map_sources()
@@ -35,12 +37,10 @@ class FetchMoviesHandler:
             sources = await uow.movie_source.get_active_orphans()
 
             now = datetime.now(timezone.utc)
-            retry_after = timedelta(days=1)
-
             candidates: dict[IMDBId, list[MovieSource]] = defaultdict(list)
             for source in sources:
                 imdb_id = source.key.imdb_id
-                if imdb_id is not None and source.needs_mapping(now, retry_after):
+                if imdb_id is not None and source.needs_mapping(now, self._retry_after):
                     candidates[imdb_id].append(source)
 
             movies = await uow.movie.get_many_by_imdb_ids(candidates.keys())
@@ -68,7 +68,6 @@ class FetchMoviesHandler:
 
         async with self._uow_factory() as uow:
             now = datetime.now(timezone.utc)
-
             updated_sources: list[MovieSource] = []
 
             new_movies: list[Movie] = []

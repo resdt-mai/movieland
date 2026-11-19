@@ -7,7 +7,12 @@ from httpx import AsyncClient, Limits, Timeout
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from movie.application.command_handlers import FetchMoviesHandler
-from movie.application.query_handlers import MovieCardsHandler, MovieHandler
+from movie.application.query_handlers import (
+    HeroesHandler,
+    MovieCardsHandler,
+    MovieHandler,
+    TopNHandler,
+)
 from movie.infrastructure.services import HTTPTMDBService
 from movie_source.application.command_handlers import UpdateSourcesHandler
 from movie_source.infrastructure.provider import HttpProviderService
@@ -20,6 +25,8 @@ class AppContainer:
     update_sources: UpdateSourcesHandler
     fetch_movies: FetchMoviesHandler
 
+    get_heroes: HeroesHandler
+    get_top_n: TopNHandler
     get_movie_cards: MovieCardsHandler
     get_movie: MovieHandler
 
@@ -67,7 +74,13 @@ async def bootstrap(settings: Settings) -> AsyncGenerator[AppContainer]:
                 uow_factory=uow_factory,
                 provider=provider,
             ),
-            fetch_movies=FetchMoviesHandler(uow_factory=uow_factory, tmdb_service=tmdb),
+            fetch_movies=FetchMoviesHandler(
+                uow_factory=uow_factory,
+                tmdb_service=tmdb,
+                retry_after=settings.provider_retry_period,
+            ),
+            get_heroes=HeroesHandler(session_factory),
+            get_top_n=TopNHandler(session_factory),
             get_movie_cards=MovieCardsHandler(session_factory),
             get_movie=MovieHandler(session_factory),
         )

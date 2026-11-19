@@ -22,27 +22,27 @@ class FetchResult:
 
 @dataclass(frozen=True)
 class MovieCard:
-    id: MovieId
+    movie_id: MovieId
     title: str
     poster_path: Optional[str]
 
     def to_record(self) -> dict[str, Any]:
         return {
-            "id": self.id.value,
+            "movie_id": self.movie_id.value,
             "title": self.title,
             "poster_path": self.poster_path,
         }
 
 
 @dataclass(frozen=True)
-class MovieCardsResult:
+class MovieCardsPaginationResult:
     items: list[MovieCard]
     total: int
 
 
 @dataclass(frozen=True)
-class Movie:
-    id: MovieId
+class MovieDetails:
+    movie_id: MovieId
     title: str
     original_title: str
     overview: Optional[str]
@@ -50,7 +50,25 @@ class Movie:
 
     def to_record(self) -> dict[str, Any]:
         return {
-            "id": self.id.value,
+            "movie_id": self.movie_id.value,
+            "title": self.title,
+            "original_title": self.original_title,
+            "overview": self.overview,
+            "poster_path": self.poster_path,
+        }
+
+
+@dataclass(frozen=True)
+class Hero:
+    movie_id: MovieId
+    title: str
+    original_title: str
+    overview: str
+    poster_path: str
+
+    def to_record(self) -> dict[str, Any]:
+        return {
+            "movie_id": self.movie_id.value,
             "title": self.title,
             "original_title": self.original_title,
             "overview": self.overview,
