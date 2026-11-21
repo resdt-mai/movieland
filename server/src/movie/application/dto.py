@@ -3,13 +3,19 @@ from enum import Enum
 from typing import Any, Optional
 
 from movie.domain.value_objects import MovieDetails
-from shared.domain.value_objects import IMDBId, MovieId
+from shared.domain.value_objects import GenreSourceId, IMDBId, MovieId
 
 
 class FetchStatusDto(Enum):
-    SUCCESS = "success"
-    NOT_FOUND = "not_found"
-    FAILED = "failed"
+    SUCCESS = "SUCCESS"
+    NOT_FOUND = "NOT_FOUND"
+    FAILED = "FAILED"
+
+
+@dataclass(frozen=True)
+class GenreSourceDto:
+    id: GenreSourceId
+    name: str
 
 
 @dataclass(frozen=True)
@@ -17,6 +23,7 @@ class FetchResultDto:
     imdb_id: IMDBId
     status: FetchStatusDto
     movie: Optional[MovieDetails] = None
+    genres: Optional[list[GenreSourceDto]] = None
     error: Optional[str] = None
 
 

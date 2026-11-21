@@ -3,13 +3,14 @@ from datetime import datetime, timedelta, timezone
 from itertools import batched
 from typing import Callable
 
+from genre.domain.entities import Genre
 from movie.domain.entities import Movie
 from movie_source.domain.entities import MovieSource
 from shared.application.unit_of_work import MovieUnitOfWork
-from shared.domain.value_objects import IMDBId
+from shared.domain.value_objects import GenreId, GenreSourceId, IMDBId
 
 from .commands import FetchMoviesCommand
-from .dto import FetchStatusDto
+from .dto import FetchStatusDto, GenreSourceDto
 from .errors import InvalidTMDBResponseFormatError
 from .services import ITMDBService
 
@@ -66,19 +67,39 @@ class FetchMoviesHandler:
     async def _fetch_movies(self, sources: dict[IMDBId, list[MovieSource]]) -> None:
         results = await self._tmdb_service.fetch_movies(sources.keys())
 
+        now = datetime.now(timezone.utc)
+        updated_sources: list[MovieSource] = []
+
+        not_founds = [r for r in results if r.status == FetchStatusDto.NOT_FOUND]
+        for result in not_founds:
+            matched_sources = sources.get(result.imdb_id, [])
+            for source in matched_sources:
+                source.mark_unresolved(now)
+                updated_sources.append(source)
+
         async with self._uow_factory() as uow:
-            now = datetime.now(timezone.utc)
-            updated_sources: list[MovieSource] = []
+            genres = await uow.genre.get_all()
+            genre_map: dict[GenreSourceId, Genre] = {g.source_id: g for g in genres}
 
             new_movies: list[Movie] = []
+            updated_genres: dict[GenreId, Genre] = {}
+
             successes = [r for r in results if r.status == FetchStatusDto.SUCCESS]
             for result in successes:
                 if not result.movie:
                     raise InvalidTMDBResponseFormatError
 
+                genre_ids: list[GenreId] = []
+                for source in result.genres or []:
+                    genre = self._get_genre(source=source, existing_map=genre_map)
+                    genre_map[genre.source_id] = genre
+                    updated_genres[genre.id] = genre
+                    genre_ids.append(genre.id)
+
                 movie = Movie.create(
                     imdb_id=result.imdb_id,
-                    movie_details=result.movie,
+                    details=result.movie,
+                    genre_ids=genre_ids,
                     fetched_at=now,
                 )
                 new_movies.append(movie)
@@ -88,13 +109,21 @@ class FetchMoviesHandler:
                     source.map_movie(movie_id=movie.id, attempted_at=now)
                     updated_sources.append(source)
 
-            not_founds = [r for r in results if r.status == FetchStatusDto.NOT_FOUND]
-            for result in not_founds:
-                matched_sources = sources.get(result.imdb_id, [])
-                for source in matched_sources:
-                    source.mark_unresolved(now)
-                    updated_sources.append(source)
-
+            await uow.genre.save_many(updated_genres.values())
             await uow.movie.save_many(new_movies)
             await uow.movie_source.save_many(updated_sources)
             await uow.commit()
+
+    @staticmethod
+    def _get_genre(
+        source: GenreSourceDto,
+        existing_map: dict[GenreSourceId, Genre],
+    ) -> Genre:
+        genre = existing_map.get(source.id)
+
+        if not genre:
+            genre = Genre.create(source_id=source.id, name=source.name)
+        else:
+            genre.update(new_name=source.name)
+
+        return genre

@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date
 from typing import Any, Optional
 
 
@@ -16,7 +16,7 @@ class MovieDetails:
     popularity: Optional[float]
     vote_average: Optional[float]
     vote_count: Optional[int]
-    release_date: Optional[datetime]
+    release_date: Optional[date]
     runtime: Optional[int]
 
     def __post_init__(self) -> None:

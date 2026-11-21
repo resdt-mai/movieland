@@ -15,6 +15,9 @@ ENV VIRTUAL_ENV=/opt/.venv
 ENV PATH="/opt/.venv/bin:$PATH"
 ENV PYTHONPATH=/app/src
 
+COPY openssl-groups.cnf /etc/ssl/openssl-groups.cnf
+ENV OPENSSL_CONF=/etc/ssl/openssl-groups.cnf
+
 WORKDIR /app
 COPY alembic.ini ./alembic.ini
 COPY migrations ./migrations

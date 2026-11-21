@@ -1,15 +1,16 @@
+from typing import Any, Iterable
 from uuid import UUID
 
 from movie.domain.entities import Movie
 from movie.domain.value_objects import MovieDetails
-from shared.domain.value_objects import IMDBId, MovieId
+from shared.domain.value_objects import GenreId, IMDBId, MovieId
 from shared.infrastructure.persistence.tables import MoviesTable
 
 
 class MovieMapper:
 
     @staticmethod
-    def to_domain(row: MoviesTable) -> Movie:
+    def to_domain(row: MoviesTable, genre_ids: Iterable[UUID]) -> Movie:
         return Movie(
             id=MovieId(str(row.id)),
             imdb_id=IMDBId(row.imdb_id),
@@ -28,11 +29,12 @@ class MovieMapper:
                 release_date=row.release_date,
                 runtime=row.runtime,
             ),
+            genre_ids=[GenreId(str(id)) for id in genre_ids],
             fetched_at=row.fetched_at,
         )
 
     @staticmethod
-    def to_row(movie: Movie) -> dict:
+    def to_row(movie: Movie) -> dict[str, Any]:
         return {
             "id": UUID(movie.id.value),
             "imdb_id": movie.imdb_id.value,

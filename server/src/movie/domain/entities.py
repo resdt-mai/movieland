@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Self
 
-from shared.domain.value_objects import IMDBId, MovieId
+from shared.domain.value_objects import GenreId, IMDBId, MovieId
 
 from .value_objects import MovieDetails
 
@@ -12,19 +12,22 @@ class Movie:
     id: MovieId
     imdb_id: IMDBId
     details: MovieDetails
+    genre_ids: list[GenreId]
     fetched_at: datetime
 
     @classmethod
     def create(
         cls,
         imdb_id: IMDBId,
-        movie_details: MovieDetails,
+        details: MovieDetails,
+        genre_ids: list[GenreId],
         fetched_at: datetime,
     ) -> Self:
         return cls(
             id=MovieId.new(),
             imdb_id=imdb_id,
-            details=movie_details,
+            details=details,
+            genre_ids=genre_ids,
             fetched_at=fetched_at,
         )
 

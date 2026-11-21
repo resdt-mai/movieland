@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Optional
 
 from sqlalchemy import (
@@ -42,7 +42,7 @@ class MoviesTable(Base):
     popularity: Mapped[float] = mapped_column(REAL, nullable=True)
     vote_average: Mapped[float] = mapped_column(REAL, nullable=True)
     vote_count: Mapped[int] = mapped_column(Integer, nullable=True)
-    release_date: Mapped[datetime] = mapped_column(Date, nullable=True)
+    release_date: Mapped[date] = mapped_column(Date, nullable=True)
     runtime: Mapped[int] = mapped_column(Integer, nullable=True)
 
     created_at: Mapped[datetime] = mapped_column(
@@ -53,6 +53,29 @@ class MoviesTable(Base):
     fetched_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,
+    )
+
+
+class GenresTable(Base):
+    __tablename__ = "genres"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID, primary_key=True)
+    source_id: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
+
+    name: Mapped[str] = mapped_column(Text, nullable=False)
+
+
+class MovieGenresTable(Base):
+    __tablename__ = "movie_genres"
+
+    movie_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("movies.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    genre_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("genres.id", ondelete="CASCADE"),
+        primary_key=True,
+        index=True,
     )
 
 

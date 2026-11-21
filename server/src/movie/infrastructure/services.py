@@ -3,16 +3,16 @@ import logging
 import time
 from asyncio import Semaphore
 from collections.abc import Iterable
-from datetime import datetime
+from datetime import date
 from typing import Any, Iterable, Optional
 
 from aiolimiter import AsyncLimiter
 from httpx import AsyncClient, Response, TransportError
 
-from movie.application.dto import FetchResultDto, FetchStatusDto
+from movie.application.dto import FetchResultDto, FetchStatusDto, GenreSourceDto
 from movie.application.services import ITMDBService
 from movie.domain.value_objects import MovieDetails
-from shared.domain.value_objects import IMDBId
+from shared.domain.value_objects import GenreSourceId, IMDBId
 
 from .errors import TMDBError
 
@@ -136,6 +136,7 @@ class HTTPTMDBService(ITMDBService):
                     logger.exception(
                         "TMDB connection failed for %s after %d attempts",
                         imdb_id,
+                        attempt,
                     )
 
                     return FetchResultDto(
@@ -207,7 +208,7 @@ class HTTPTMDBService(ITMDBService):
         try:
             release_date = payload.get("release_date", "").strip()
             try:
-                release_date = datetime.fromisoformat(release_date)
+                release_date = date.fromisoformat(release_date)
             except Exception:
                 release_date = None
 
@@ -226,9 +227,22 @@ class HTTPTMDBService(ITMDBService):
                 release_date=release_date,
                 runtime=payload.get("runtime"),
             )
+
+            genres: Optional[list[GenreSourceDto]] = []
+            for genre_data in payload.get("genres", []):
+                genre = GenreSourceDto(
+                    id=GenreSourceId(str(genre_data["id"])),
+                    name=genre_data["name"],
+                )
+                genres.append(genre)
+            genres = genres or None
+
         except (KeyError, TypeError) as exc:
             raise TMDBError(f"Invalid movie data returned for {imdb_id.value}") from exc
 
         return FetchResultDto(
-            imdb_id=imdb_id, status=FetchStatusDto.SUCCESS, movie=movie
+            imdb_id=imdb_id,
+            status=FetchStatusDto.SUCCESS,
+            movie=movie,
+            genres=genres,
         )

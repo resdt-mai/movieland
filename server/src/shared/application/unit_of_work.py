@@ -2,6 +2,7 @@ from abc import ABC, abstractmethod
 from types import TracebackType
 from typing import Optional, Self
 
+from genre.domain.repository import IGenreRepository
 from movie.domain.repository import IMovieRepository
 from movie_source.domain.repository import IMovieSourceRepository
 
@@ -33,3 +34,4 @@ class AsyncUnitOfWork(ABC):
 class MovieUnitOfWork(AsyncUnitOfWork):
     movie: IMovieRepository
     movie_source: IMovieSourceRepository
+    genre: IGenreRepository

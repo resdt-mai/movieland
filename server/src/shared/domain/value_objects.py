@@ -24,6 +24,20 @@ class MovieId(ComplexId):
         return cls(str(uuid.uuid4()))
 
 
+class GenreId(ComplexId):
+
+    @classmethod
+    def new(cls) -> Self:
+        return cls(str(uuid.uuid4()))
+
+
+class GenreSourceId(ComplexId):
+
+    @classmethod
+    def new(cls) -> Self:
+        raise NotImplementedError
+
+
 class SourceId(ComplexId):
 
     @classmethod
