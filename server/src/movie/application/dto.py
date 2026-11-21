@@ -32,12 +32,38 @@ class MovieCardDto:
     movie_id: MovieId
     title: str
     poster_path: Optional[str]
+    year: Optional[int]
+    genres: list[str]
 
     def to_record(self) -> dict[str, Any]:
         return {
             "movie_id": self.movie_id.value,
             "title": self.title,
             "poster_path": self.poster_path,
+            "year": self.year,
+            "genres": self.genres,
+        }
+
+
+@dataclass(frozen=True)
+class HeroSlideDto:
+    movie_id: MovieId
+    title: str
+    overview: str
+    poster_path: str
+    backdrop_path: str
+    year: Optional[int]
+    genres: list[str]
+
+    def to_record(self) -> dict[str, Any]:
+        return {
+            "movie_id": self.movie_id.value,
+            "title": self.title,
+            "overview": self.overview,
+            "poster_path": self.poster_path,
+            "backdrop_path": self.backdrop_path,
+            "year": self.year,
+            "genres": self.genres,
         }
 
 
@@ -66,6 +92,16 @@ class MovieDetailsDto:
     original_title: str
     overview: Optional[str]
     poster_path: Optional[str]
+    backdrop_path: Optional[str]
+    year: Optional[int]
+    genres: list[str]
+    is_adult: bool
+    budget: Optional[int]
+    revenue: Optional[int]
+    popularity: Optional[float]
+    vote_average: Optional[float]
+    vote_count: Optional[int]
+    runtime: Optional[int]
     players: list[MoviePlayerDto]
 
     def to_record(self) -> dict[str, Any]:
@@ -75,21 +111,15 @@ class MovieDetailsDto:
             "original_title": self.original_title,
             "overview": self.overview,
             "poster_path": self.poster_path,
+            "backdrop_path": self.backdrop_path,
+            "year": self.year,
+            "genres": self.genres,
+            "is_adult": self.is_adult,
+            "budget": self.budget,
+            "revenue": self.revenue,
+            "popularity": self.popularity,
+            "vote_average": self.vote_average,
+            "vote_count": self.vote_count,
+            "runtime": self.runtime,
             "players": [p.to_record() for p in self.players],
-        }
-
-
-@dataclass(frozen=True)
-class HeroSlideDto:
-    movie_id: MovieId
-    title: str
-    overview: str
-    poster_path: str
-
-    def to_record(self) -> dict[str, Any]:
-        return {
-            "movie_id": self.movie_id.value,
-            "title": self.title,
-            "overview": self.overview,
-            "poster_path": self.poster_path,
         }

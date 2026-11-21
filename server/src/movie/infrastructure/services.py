@@ -219,13 +219,13 @@ class HTTPTMDBService(ITMDBService):
                 poster_path=payload.get("poster_path"),
                 backdrop_path=payload.get("backdrop_path"),
                 is_adult=payload.get("adult", True),
-                budget=payload.get("budget"),
-                revenue=payload.get("revenue"),
+                budget=payload.get("budget") or None,
+                revenue=payload.get("revenue") or None,
                 popularity=payload.get("popularity"),
                 vote_average=payload.get("vote_average"),
                 vote_count=payload.get("vote_count"),
                 release_date=release_date,
-                runtime=payload.get("runtime"),
+                runtime=payload.get("runtime") or None,
             )
 
             genres: Optional[list[GenreSourceDto]] = []

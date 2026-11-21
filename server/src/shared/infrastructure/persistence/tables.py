@@ -37,13 +37,13 @@ class MoviesTable(Base):
         default=True,
         server_default="true",
     )
-    budget: Mapped[int] = mapped_column(BigInteger, nullable=True)
-    revenue: Mapped[int] = mapped_column(BigInteger, nullable=True)
-    popularity: Mapped[float] = mapped_column(REAL, nullable=True)
-    vote_average: Mapped[float] = mapped_column(REAL, nullable=True)
-    vote_count: Mapped[int] = mapped_column(Integer, nullable=True)
-    release_date: Mapped[date] = mapped_column(Date, nullable=True)
-    runtime: Mapped[int] = mapped_column(Integer, nullable=True)
+    budget: Mapped[Optional[int]] = mapped_column(BigInteger, nullable=True)
+    revenue: Mapped[Optional[int]] = mapped_column(BigInteger, nullable=True)
+    popularity: Mapped[Optional[float]] = mapped_column(REAL, nullable=True)
+    vote_average: Mapped[Optional[float]] = mapped_column(REAL, nullable=True)
+    vote_count: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    release_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    runtime: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
