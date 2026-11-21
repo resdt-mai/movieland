@@ -1,5 +1,3 @@
-import { Link } from "react-router";
-
 import { POSTER_SIZES } from "../config";
 import { getPosterUrl } from "../lib/poster";
 import type { Movie } from "../types/movie";
@@ -42,12 +40,6 @@ export function MovieDetails({ movie }: MovieDetailsProps) {
         </div>
 
         <div className="max-w-2xl text-center md:text-left">
-          <Link
-            to="/movies"
-            className="text-sm text-neutral-400 transition-colors hover:text-white"
-          >
-            ← Все фильмы
-          </Link>
           <h1 className="mt-4 text-3xl font-bold tracking-tight sm:text-5xl">
             {movie.title}
           </h1>
