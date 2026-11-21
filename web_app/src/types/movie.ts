@@ -2,8 +2,9 @@ export interface MovieCard {
   movieId: string;
   title: string;
   posterPath: string | null;
+  year: number | null;
+  genres: string[];
 }
-
 export interface Player {
   title: string;
   iframeUrl: string;
@@ -15,6 +16,11 @@ export interface Movie {
   originalTitle: string;
   overview: string | null;
   posterPath: string | null;
+  year: number | null;
+  isAdult: boolean;
+  voteAverage: number | null;
+  runtime: number | null;
+  genres: string[];
   players: Player[];
 }
 
@@ -30,6 +36,8 @@ export interface MovieShelf {
 export interface HeroSlide {
   movieId: string;
   title: string;
-  overview: string | null;
-  posterPath: string | null;
+  overview: string;
+  backdropPath: string;
+  year: number | null;
+  genres: string[];
 }

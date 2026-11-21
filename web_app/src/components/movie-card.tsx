@@ -38,7 +38,7 @@ export function MovieCard({ movie, rank }: MovieCardProps) {
             />
             <span
               aria-hidden="true"
-              className="absolute top-1 left-2 text-5xl leading-none font-black text-white drop-shadow-lg"
+              className="absolute top-1 left-2 text-6xl leading-none font-black text-white drop-shadow-lg"
             >
               {rank}
             </span>
@@ -49,6 +49,9 @@ export function MovieCard({ movie, rank }: MovieCardProps) {
         {rank !== undefined && <span className="sr-only">Место {rank}. </span>}
         {movie.title}
       </h2>
+      {movie.year !== null && (
+        <p className="mt-0.5 text-xs text-neutral-400">{movie.year}</p>
+      )}
     </Link>
   );
 }

@@ -17,6 +17,10 @@ export const TMDB_IMAGE_BASE_URL = required(
   env.VITE_TMDB_IMAGE_BASE_URL,
 );
 
+export const BACKDROP_SIZES = {
+  hero: "w1280",
+} as const;
+
 export const POSTER_SIZES = {
   card: "w342",
   detail: "w500",

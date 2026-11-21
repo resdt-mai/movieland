@@ -1,12 +1,20 @@
-import type { Movie, MoviePage, MovieShelf, Player } from "../types/movie";
+import type {
+  Movie,
+  MoviePage,
+  MovieShelf,
+  Player,
+  MovieCard,
+} from "../types/movie";
 import { ApiError, getJson } from "./http";
 
 const MOVIES_PATH = "/movies";
 
-interface MovieCardDto {
+export interface MovieCardDto {
   movie_id: string;
   title: string;
   poster_path: string | null;
+  year: number | null;
+  genres: string[];
 }
 
 interface PlayerDto {
@@ -20,6 +28,11 @@ interface MovieDto {
   original_title: string;
   overview: string | null;
   poster_path: string | null;
+  year: number | null;
+  is_adult: boolean;
+  vote_average: number | null;
+  runtime: number | null;
+  genres: string[];
   players: PlayerDto[];
 }
 
@@ -38,6 +51,16 @@ interface GetMovieCardsParams {
   signal?: AbortSignal;
 }
 
+export function toMovieCard(dto: MovieCardDto): MovieCard {
+  return {
+    movieId: dto.movie_id,
+    title: dto.title,
+    posterPath: dto.poster_path,
+    year: dto.year,
+    genres: dto.genres,
+  };
+}
+
 export async function getMovieCards({
   page,
   pageSize,
@@ -49,11 +72,7 @@ export async function getMovieCards({
   });
 
   return {
-    cards: data.cards.map((card) => ({
-      movieId: card.movie_id,
-      title: card.title,
-      posterPath: card.poster_path,
-    })),
+    cards: data.cards.map(toMovieCard),
     total: data.total,
   };
 }
@@ -68,11 +87,7 @@ export async function getTopNCards(
   });
 
   return {
-    cards: data.cards.map((card) => ({
-      movieId: card.movie_id,
-      title: card.title,
-      posterPath: card.poster_path,
-    })),
+    cards: data.cards.map(toMovieCard),
   };
 }
 
@@ -114,6 +129,11 @@ export async function getMovie(
       originalTitle: data.movie.original_title,
       overview: data.movie.overview,
       posterPath: data.movie.poster_path,
+      year: data.movie.year,
+      isAdult: data.movie.is_adult,
+      voteAverage: data.movie.vote_average,
+      runtime: data.movie.runtime,
+      genres: data.movie.genres,
       players: toPlayers(data.movie.players),
     };
   } catch (error) {

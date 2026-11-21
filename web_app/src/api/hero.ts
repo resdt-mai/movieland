@@ -5,8 +5,11 @@ import { getJson } from "./http";
 interface HeroSlideDto {
   movie_id: string;
   title: string;
-  overview: string | null;
-  poster_path: string | null;
+  overview: string;
+  poster_path: string;
+  backdrop_path: string;
+  year: number | null;
+  genres: string[];
 }
 
 function toHeroSlide(dto: HeroSlideDto): HeroSlide {
@@ -14,10 +17,11 @@ function toHeroSlide(dto: HeroSlideDto): HeroSlide {
     movieId: dto.movie_id,
     title: dto.title,
     overview: dto.overview,
-    posterPath: dto.poster_path,
+    backdropPath: dto.backdrop_path,
+    year: dto.year,
+    genres: dto.genres,
   };
 }
-
 export async function getHeroSlides(
   signal?: AbortSignal,
 ): Promise<HeroSlide[]> {

@@ -1,69 +1,80 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
 
-import { HERO_AUTOPLAY_MS, POSTER_SIZES } from "../config";
+import { BACKDROP_SIZES, HERO_AUTOPLAY_MS } from "../config";
 import { useHeroSlides } from "../hooks/use-hero-slides";
-import { getPosterUrl } from "../lib/poster";
-import type { HeroSlide as HeroSlideData } from "../types/movie";
-import { ArrowButton } from "./arrow-button";
+import { useSwipe } from "../hooks/use-swipe";
+import { getBackdropUrl } from "../lib/poster";
+import type { HeroSlide } from "../types/movie";
 import { Container } from "./container";
 
-const HERO_MIN_HEIGHT = "min-h-[32rem] md:min-h-[36rem]";
+const HERO_HEIGHT = "h-[min(80svh,52rem)] min-h-[26rem]";
 
-interface HeroSlideViewProps {
-  slide: HeroSlideData;
-  active: boolean;
+function mod(value: number, divisor: number): number {
+  return ((value % divisor) + divisor) % divisor;
 }
 
-function HeroSlideView({ slide, active }: HeroSlideViewProps) {
-  const backdropUrl = getPosterUrl(slide.posterPath, POSTER_SIZES.card);
-  const posterUrl = getPosterUrl(slide.posterPath, POSTER_SIZES.detail);
+interface HeroSlideViewProps {
+  slide: HeroSlide;
+  offset: number;
+  dragOffset: number;
+  dragging: boolean;
+}
+
+function HeroSlideView({
+  slide,
+  offset,
+  dragOffset,
+  dragging,
+}: HeroSlideViewProps) {
+  const backdropUrl = getBackdropUrl(slide.backdropPath, BACKDROP_SIZES.hero);
+  const active = offset === 0;
+  const animationDuration =
+    !dragging && Math.abs(offset) <= 1 ? "duration-500" : "duration-0";
+  const meta = [slide.year, ...slide.genres.slice(0, 3)]
+    .filter((item) => item !== null)
+    .join(" · ");
 
   return (
     <article
       aria-roledescription="slide"
       aria-hidden={!active}
       inert={!active}
-      className={`relative isolate col-start-1 row-start-1 flex items-center transition-opacity duration-700 ${
-        active ? "opacity-100" : "opacity-0"
-      }`}
+      style={{
+        transform: `translateX(calc(${offset * 100}% + ${dragOffset}px))`,
+      }}
+      className={`absolute inset-0 transition-transform ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none ${animationDuration}`}
     >
       {backdropUrl && (
         <img
           src={backdropUrl}
           alt=""
-          className="absolute inset-0 -z-20 h-full w-full scale-125 object-cover blur-3xl"
+          draggable={false}
+          className="absolute inset-0 size-full object-cover"
         />
       )}
-      <div className="absolute inset-0 -z-10 bg-linear-to-t from-neutral-950 via-neutral-950/50 to-neutral-950/70" />
+      <div className="absolute inset-0 bg-linear-to-t from-neutral-950 via-neutral-950/25 to-transparent" />
+      <div className="absolute inset-0 bg-linear-to-r from-neutral-950/70 via-transparent to-transparent" />
 
-      <Container
-        className={`flex ${HERO_MIN_HEIGHT} flex-col items-center justify-center gap-8 py-12 md:flex-row md:justify-between md:py-16`}
-      >
-        <div className="order-2 max-w-xl text-center md:order-1 md:text-left">
-          <h2 className="text-3xl font-bold tracking-tight sm:text-5xl">
+      <Container className="absolute inset-x-0 bottom-0 pb-14 sm:pb-16">
+        <div className="max-w-xl">
+          {meta && (
+            <p className="text-sm font-medium text-neutral-300">{meta}</p>
+          )}
+          <h2 className="mt-2 line-clamp-2 text-4xl font-bold tracking-tight sm:text-6xl">
             {slide.title}
           </h2>
-          {slide.overview && (
-            <p className="mt-4 line-clamp-4 text-base text-neutral-300">
-              {slide.overview}
-            </p>
-          )}
+          <p className="mt-3 line-clamp-2 text-base text-neutral-300">
+            {slide.overview}
+          </p>
           <Link
             to={`/movie/${encodeURIComponent(slide.movieId)}`}
-            className="mt-8 inline-block rounded-lg bg-white px-8 py-3 font-semibold text-black transition-colors hover:bg-neutral-200"
+            draggable={false}
+            className="mt-6 inline-block rounded-lg bg-white px-8 py-3 font-semibold text-black transition-colors hover:bg-neutral-200"
           >
             Смотреть
           </Link>
         </div>
-
-        {posterUrl && (
-          <img
-            src={posterUrl}
-            alt=""
-            className="order-1 w-40 rounded-xl shadow-2xl sm:w-56 md:order-2 lg:w-72"
-          />
-        )}
       </Container>
     </article>
   );
@@ -77,27 +88,39 @@ export function HeroSlider() {
   const slides = data ?? [];
   const count = slides.length;
   const activeIndex = count > 0 ? index % count : 0;
+  const half = Math.floor(count / 2);
+
+  const go = useCallback(
+    (direction: 1 | -1) => {
+      setIndex((current) => mod(current + direction, count));
+    },
+    [count],
+  );
+
+  const { ref, dragOffset, dragging, handlers } = useSwipe<HTMLDivElement>({
+    enabled: count > 1,
+    onSwipe: go,
+  });
+
+  const autoplayPaused = paused || dragging;
 
   useEffect(() => {
-    if (count < 2 || paused) {
+    if (count < 2 || autoplayPaused) {
       return;
     }
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       return;
     }
 
-    const timer = window.setInterval(() => {
-      setIndex((current) => (current + 1) % count);
-    }, HERO_AUTOPLAY_MS);
-
+    const timer = window.setInterval(() => go(1), HERO_AUTOPLAY_MS);
     return () => window.clearInterval(timer);
-  }, [count, paused, activeIndex]);
+  }, [count, autoplayPaused, activeIndex, go]);
 
   if (isPending) {
     return (
       <div
         aria-busy="true"
-        className={`${HERO_MIN_HEIGHT} animate-pulse bg-neutral-900`}
+        className={`${HERO_HEIGHT} animate-pulse bg-neutral-900`}
       />
     );
   }
@@ -115,51 +138,47 @@ export function HeroSlider() {
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
+      onKeyDown={(event) => {
+        if (event.key === "ArrowLeft") {
+          go(-1);
+        } else if (event.key === "ArrowRight") {
+          go(1);
+        }
+      }}
     >
-      <div className="grid" aria-live={paused ? "polite" : "off"}>
+      <div
+        ref={ref}
+        {...handlers}
+        aria-live={paused ? "polite" : "off"}
+        className={`relative ${HERO_HEIGHT} touch-pan-y select-none ${
+          count > 1 ? "cursor-grab active:cursor-grabbing" : ""
+        }`}
+      >
         {slides.map((slide, i) => (
           <HeroSlideView
             key={slide.movieId}
             slide={slide}
-            active={i === activeIndex}
+            offset={mod(i - activeIndex + half, count) - half}
+            dragOffset={dragOffset}
+            dragging={dragging}
           />
         ))}
       </div>
 
       {count > 1 && (
-        <>
-          <div className="absolute inset-y-0 left-4 hidden items-center md:flex">
-            <ArrowButton
-              direction="prev"
-              label="Предыдущий слайд"
-              onClick={() => setIndex((activeIndex - 1 + count) % count)}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-4 flex justify-center gap-2"
+        >
+          {slides.map((slide, i) => (
+            <span
+              key={slide.movieId}
+              className={`h-1.5 rounded-full transition-all duration-300 ${
+                i === activeIndex ? "w-6 bg-white" : "w-1.5 bg-white/40"
+              }`}
             />
-          </div>
-          <div className="absolute inset-y-0 right-4 hidden items-center md:flex">
-            <ArrowButton
-              direction="next"
-              label="Следующий слайд"
-              onClick={() => setIndex((activeIndex + 1) % count)}
-            />
-          </div>
-
-          <div className="absolute inset-x-0 bottom-4 flex justify-center gap-2">
-            {slides.map((slide, i) => (
-              <button
-                key={slide.movieId}
-                type="button"
-                aria-label={`Слайд ${i + 1} из ${count}`}
-                aria-current={i === activeIndex ? "true" : undefined}
-                onClick={() => setIndex(i)}
-                className={`h-2 rounded-full transition-all ${
-                  i === activeIndex
-                    ? "w-8 bg-white"
-                    : "w-2 bg-white/40 hover:bg-white/70"
-                }`}
-              />
-            ))}
-          </div>
-        </>
+          ))}
+        </div>
       )}
     </section>
   );
