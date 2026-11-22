@@ -11,6 +11,7 @@ from sqlalchemy import (
     Date,
     DateTime,
     ForeignKey,
+    Index,
     Integer,
     Text,
     func,
@@ -22,6 +23,20 @@ from .base import Base
 
 class MoviesTable(Base):
     __tablename__ = "movies"
+    __table_args__ = (
+        Index(
+            "ix_movies_title_trgm",
+            "title",
+            postgresql_using="gin",
+            postgresql_ops={"title": "gin_trgm_ops"},
+        ),
+        Index(
+            "ix_movies_original_title_trgm",
+            "original_title",
+            postgresql_using="gin",
+            postgresql_ops={"original_title": "gin_trgm_ops"},
+        ),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID, primary_key=True)
     imdb_id: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
@@ -90,7 +105,7 @@ class MovieSourcesTable(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(UUID, primary_key=True)
     provider_movie_id: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
-    movie_id: Mapped[Optional[str]] = mapped_column(
+    movie_id: Mapped[Optional[uuid.UUID]] = mapped_column(
         ForeignKey("movies.id", ondelete="RESTRICT"),
         nullable=True,
         index=True,
