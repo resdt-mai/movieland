@@ -2,6 +2,7 @@ import { Link } from "react-router";
 
 import { POSTER_SIZES } from "../config";
 import { getPosterUrl } from "../lib/poster";
+import { PosterImage } from "./poster-image";
 import type { MovieCard as MovieCardData } from "../types/movie";
 
 interface MovieCardProps {
@@ -18,18 +19,15 @@ export function MovieCard({ movie, rank }: MovieCardProps) {
       className="group relative block"
     >
       <div className="relative aspect-2/3 overflow-hidden rounded-lg bg-neutral-800">
-        {posterUrl ? (
-          <img
-            src={posterUrl}
-            alt=""
-            loading="lazy"
-            className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
-          />
-        ) : (
-          <div className="flex h-full items-center justify-center p-3 text-center text-sm text-neutral-400">
-            Постера нет
-          </div>
-        )}
+        <PosterImage
+          src={posterUrl}
+          fallback={
+            <div className="flex h-full items-center justify-center p-3 text-center text-sm text-neutral-400">
+              Постера нет
+            </div>
+          }
+          className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
+        />
         {rank !== undefined && (
           <>
             <div

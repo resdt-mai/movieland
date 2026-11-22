@@ -2,6 +2,7 @@ import { Link } from "react-router";
 
 import { POSTER_SIZES } from "../config";
 import { getPosterUrl } from "../lib/poster";
+import { PosterImage } from "./poster-image";
 import type { MovieCard } from "../types/movie";
 
 interface MovieMiniCardProps {
@@ -24,10 +25,9 @@ export function MovieMiniCard({ movie }: MovieMiniCardProps) {
     >
       <div className="aspect-2/3 w-11 shrink-0 overflow-hidden rounded bg-neutral-800">
         {posterUrl && (
-          <img
+          <PosterImage
             src={posterUrl}
-            alt=""
-            loading="lazy"
+            fallback={null}
             className="size-full object-cover"
           />
         )}

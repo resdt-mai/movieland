@@ -26,6 +26,8 @@ services:
       args:
         VITE_API_BASE_URL: /api
         VITE_TMDB_IMAGE_BASE_URL: /tmdb
+    volumes:
+      - tmdb_cache:/var/cache/nginx/tmdb
     ports:
       - "3000:80"
     depends_on:
@@ -60,3 +62,4 @@ services:
 
 volumes:
   postgres_data:
+  tmdb_cache:

@@ -53,6 +53,8 @@ function HeroSlideView({
           src={backdropUrl}
           alt=""
           draggable={false}
+          decoding="async"
+          fetchPriority={active ? "high" : "low"}
           className="absolute inset-0 size-full object-cover"
         />
       )}
