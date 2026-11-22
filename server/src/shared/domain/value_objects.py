@@ -16,6 +16,8 @@ class ComplexId(ABC):
         if not self.value.strip():
             raise ValueError("Value cannot be empty")
 
+        object.__setattr__(self, "value", self.value.strip())
+
 
 class MovieId(ComplexId):
 

@@ -38,6 +38,17 @@ def _has_active_source() -> ColumnElement[bool]:
     )
 
 
+def _has_genre(genre_id: UUID) -> ColumnElement[bool]:
+    return (
+        exists()
+        .where(
+            MovieGenresTable.movie_id == MoviesTable.id,
+            MovieGenresTable.genre_id == genre_id,
+        )
+        .correlate(MoviesTable)
+    )
+
+
 async def _get_genres_by_movie(
     session: AsyncSession,
     movie_ids: Sequence[UUID],
@@ -69,18 +80,11 @@ class MovieCardsHandler:
         self._session = session_factory()
 
     async def execute(self, query: MovieCardsQuery) -> MovieCardsPaginationResultDto:
-        has_active_source = (
-            exists()
-            .where(
-                MovieSourcesTable.movie_id == MoviesTable.id,
-                MovieSourcesTable.is_active.is_(True),
-            )
-            .correlate(MoviesTable)
-        )
+        conditions: list[ColumnElement[bool]] = [_has_active_source()]
+        if query.genre_id is not None:
+            conditions.append(_has_genre(UUID(query.genre_id.value)))
 
-        count_stmt = (
-            select(func.count()).select_from(MoviesTable).where(has_active_source)
-        )
+        count_stmt = select(func.count()).select_from(MoviesTable).where(*conditions)
         total = (await self._session.execute(count_stmt)).scalar_one()
 
         stmt = (
@@ -90,7 +94,7 @@ class MovieCardsHandler:
                 MoviesTable.poster_path,
                 MoviesTable.release_date,
             )
-            .where(has_active_source)
+            .where(*conditions)
             .order_by(MoviesTable.popularity.desc().nulls_last(), MoviesTable.id)
             .limit(query.page_size)
             .offset((query.page - 1) * query.page_size)

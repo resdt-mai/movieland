@@ -1,3 +1,5 @@
+from typing import Optional
+
 from fastapi import APIRouter, Depends
 
 from bootstrap import AppContainer
@@ -9,7 +11,7 @@ from movie.application.queries import (
     SearchQuery,
     TopNQuery,
 )
-from shared.domain.value_objects import MovieId
+from shared.domain.value_objects import GenreId, MovieId
 
 from .dependencies import get_container
 
@@ -20,9 +22,11 @@ router = APIRouter(prefix="/movies")
 async def get_movie_cards(
     page: int,
     page_size: int,
+    genre_id: Optional[str] = None,
     container: AppContainer = Depends(get_container),
 ):
-    query = MovieCardsQuery(page=page, page_size=page_size)
+    parsed_genre_id = GenreId(genre_id) if genre_id else None
+    query = MovieCardsQuery(page=page, page_size=page_size, genre_id=parsed_genre_id)
     cards = await container.get_movie_cards.execute(query)
     return {"cards": [c.to_record() for c in cards.items], "total": cards.total}
 

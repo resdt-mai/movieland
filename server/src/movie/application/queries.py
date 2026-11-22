@@ -1,7 +1,7 @@
 from dataclasses import dataclass
-from typing import ClassVar
+from typing import ClassVar, Optional
 
-from shared.domain.value_objects import MovieId
+from shared.domain.value_objects import GenreId, MovieId
 
 
 @dataclass(frozen=True)
@@ -10,6 +10,7 @@ class MovieCardsQuery:
 
     page: int
     page_size: int
+    genre_id: Optional[GenreId]
 
     def __post_init__(self) -> None:
         if self.page < 1:
