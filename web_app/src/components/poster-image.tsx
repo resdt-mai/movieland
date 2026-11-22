@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const MAX_RETRIES = 1;
 
@@ -15,14 +15,34 @@ function RetryingImage({
   className,
 }: PosterImageProps & { src: string }) {
   const [attempt, setAttempt] = useState(0);
+  const imgRef = useRef<HTMLImageElement>(null);
+  const failed = attempt > MAX_RETRIES;
+  const currentSrc = attempt === 0 ? src : `${src}?retry=${attempt}`;
 
-  if (attempt > MAX_RETRIES) {
+  useEffect(() => {
+    const img = imgRef.current;
+    if (!img) {
+      return;
+    }
+
+
+    if (!img.hasAttribute("src")) {
+      img.setAttribute("src", currentSrc);
+    }
+
+    return () => {
+      img.removeAttribute("src");
+    };
+  }, [currentSrc]);
+
+  if (failed) {
     return <>{fallback}</>;
   }
 
   return (
     <img
-      src={attempt === 0 ? src : `${src}?retry=${attempt}`}
+      ref={imgRef}
+      src={currentSrc}
       alt=""
       loading="lazy"
       decoding="async"
