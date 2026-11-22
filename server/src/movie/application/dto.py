@@ -3,7 +3,7 @@ from enum import Enum
 from typing import Any, Optional
 
 from movie.domain.value_objects import MovieDetails
-from shared.domain.value_objects import GenreSourceId, IMDBId, MovieId
+from shared.domain.value_objects import GenreId, GenreSourceId, IMDBId, MovieId
 
 
 class FetchStatusDto(Enum):
@@ -28,12 +28,24 @@ class FetchResultDto:
 
 
 @dataclass(frozen=True)
+class GenreDto:
+    id: GenreId
+    name: str
+
+    def to_record(self) -> dict[str, Any]:
+        return {
+            "id": self.id.value,
+            "name": self.name,
+        }
+
+
+@dataclass(frozen=True)
 class MovieCardDto:
     movie_id: MovieId
     title: str
     poster_path: Optional[str]
     year: Optional[int]
-    genres: list[str]
+    genres: list[GenreDto]
 
     def to_record(self) -> dict[str, Any]:
         return {
@@ -41,7 +53,7 @@ class MovieCardDto:
             "title": self.title,
             "poster_path": self.poster_path,
             "year": self.year,
-            "genres": self.genres,
+            "genres": [g.to_record() for g in self.genres],
         }
 
 
@@ -53,7 +65,7 @@ class HeroSlideDto:
     poster_path: str
     backdrop_path: str
     year: Optional[int]
-    genres: list[str]
+    genres: list[GenreDto]
 
     def to_record(self) -> dict[str, Any]:
         return {
@@ -63,7 +75,7 @@ class HeroSlideDto:
             "poster_path": self.poster_path,
             "backdrop_path": self.backdrop_path,
             "year": self.year,
-            "genres": self.genres,
+            "genres": [g.to_record() for g in self.genres],
         }
 
 
@@ -94,7 +106,7 @@ class MovieDetailsDto:
     poster_path: Optional[str]
     backdrop_path: Optional[str]
     year: Optional[int]
-    genres: list[str]
+    genres: list[GenreDto]
     is_adult: bool
     budget: Optional[int]
     revenue: Optional[int]
@@ -113,7 +125,7 @@ class MovieDetailsDto:
             "poster_path": self.poster_path,
             "backdrop_path": self.backdrop_path,
             "year": self.year,
-            "genres": self.genres,
+            "genres": [g.to_record() for g in self.genres],
             "is_adult": self.is_adult,
             "budget": self.budget,
             "revenue": self.revenue,

@@ -1,9 +1,10 @@
-from typing import Callable, Optional
+from typing import Callable, Optional, Sequence
+from uuid import UUID
 
 from sqlalchemy import exists, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from shared.domain.value_objects import MovieId
+from shared.domain.value_objects import GenreId, MovieId
 from shared.infrastructure.persistence.tables import (
     GenresTable,
     MovieGenresTable,
@@ -12,6 +13,7 @@ from shared.infrastructure.persistence.tables import (
 )
 
 from .dto import (
+    GenreDto,
     HeroSlideDto,
     MovieCardDto,
     MovieCardsPaginationResultDto,
@@ -19,6 +21,31 @@ from .dto import (
     MoviePlayerDto,
 )
 from .queries import HeroQuery, MovieCardsQuery, MovieQuery, TopNQuery
+
+
+async def _get_genres_by_movie(
+    session: AsyncSession,
+    movie_ids: Sequence[UUID],
+) -> dict[UUID, list[GenreDto]]:
+    if not movie_ids:
+        return {}
+
+    stmt = (
+        select(MovieGenresTable.movie_id, GenresTable.id, GenresTable.name)
+        .select_from(MovieGenresTable)
+        .join(GenresTable, GenresTable.id == MovieGenresTable.genre_id)
+        .where(MovieGenresTable.movie_id.in_(movie_ids))
+        .order_by(MovieGenresTable.movie_id, GenresTable.name)
+    )
+    result = await session.execute(stmt)
+
+    grouped: dict[UUID, list[GenreDto]] = {}
+    for movie_id, genre_id, name in result:
+        grouped.setdefault(movie_id, []).append(
+            GenreDto(id=GenreId(str(genre_id)), name=name)
+        )
+
+    return grouped
 
 
 class MovieCardsHandler:
@@ -39,18 +66,7 @@ class MovieCardsHandler:
         count_stmt = (
             select(func.count()).select_from(MoviesTable).where(has_active_source)
         )
-
-        total_result = await self._session.execute(count_stmt)
-        total = total_result.scalar_one()
-
-        genre_names = (
-            select(func.array_agg(GenresTable.name))
-            .select_from(MovieGenresTable)
-            .join(GenresTable, GenresTable.id == MovieGenresTable.genre_id)
-            .where(MovieGenresTable.movie_id == MoviesTable.id)
-            .correlate(MoviesTable)
-            .scalar_subquery()
-        )
+        total = (await self._session.execute(count_stmt)).scalar_one()
 
         stmt = (
             select(
@@ -58,14 +74,15 @@ class MovieCardsHandler:
                 MoviesTable.title,
                 MoviesTable.poster_path,
                 MoviesTable.release_date,
-                genre_names.label("genres"),
             )
             .where(has_active_source)
             .limit(query.page_size)
             .offset((query.page - 1) * query.page_size)
         )
+        movie_rows = (await self._session.execute(stmt)).all()
 
-        result = await self._session.execute(stmt)
+        movie_ids = [movie_id for movie_id, *_ in movie_rows]
+        genres_by_movie = await _get_genres_by_movie(self._session, movie_ids)
 
         items = [
             MovieCardDto(
@@ -73,9 +90,9 @@ class MovieCardsHandler:
                 title=title,
                 poster_path=poster_path,
                 year=release_date.year if release_date else None,
-                genres=list(genres or []),
+                genres=genres_by_movie.get(movie_id, []),
             )
-            for movie_id, title, poster_path, release_date, genres in result.all()
+            for movie_id, title, poster_path, release_date in movie_rows
         ]
 
         return MovieCardsPaginationResultDto(items=items, total=total)
@@ -96,15 +113,6 @@ class HeroesHandler:
             .correlate(MoviesTable)
         )
 
-        genre_names = (
-            select(func.array_agg(GenresTable.name))
-            .select_from(MovieGenresTable)
-            .join(GenresTable, GenresTable.id == MovieGenresTable.genre_id)
-            .where(MovieGenresTable.movie_id == MoviesTable.id)
-            .correlate(MoviesTable)
-            .scalar_subquery()
-        )
-
         stmt = (
             select(
                 MoviesTable.id,
@@ -113,7 +121,6 @@ class HeroesHandler:
                 MoviesTable.poster_path,
                 MoviesTable.backdrop_path,
                 MoviesTable.release_date,
-                genre_names.label("genres"),
             )
             .where(
                 has_active_source,
@@ -124,19 +131,22 @@ class HeroesHandler:
             .limit(query.count)
         )
 
-        result = await self._session.execute(stmt)
+        movie_rows = (await self._session.execute(stmt)).all()
+
+        movie_ids = [movie_id for movie_id, *_ in movie_rows]
+        genres_by_movie = await _get_genres_by_movie(self._session, movie_ids)
 
         return [
             HeroSlideDto(
-                movie_id=MovieId(str(id)),
+                movie_id=MovieId(str(movie_id)),
                 title=title,
                 overview=overview,
                 poster_path=poster_path,
                 backdrop_path=backdrop_path,
                 year=release_date.year if release_date else None,
-                genres=list(genres or []),
+                genres=genres_by_movie.get(movie_id, []),
             )
-            for id, title, overview, poster_path, backdrop_path, release_date, genres in result.all()
+            for movie_id, title, overview, poster_path, backdrop_path, release_date in movie_rows
         ]
 
 
@@ -155,28 +165,21 @@ class TopNHandler:
             .correlate(MoviesTable)
         )
 
-        genre_names = (
-            select(func.array_agg(GenresTable.name))
-            .select_from(MovieGenresTable)
-            .join(GenresTable, GenresTable.id == MovieGenresTable.genre_id)
-            .where(MovieGenresTable.movie_id == MoviesTable.id)
-            .correlate(MoviesTable)
-            .scalar_subquery()
-        )
-
         stmt = (
             select(
                 MoviesTable.id,
                 MoviesTable.title,
                 MoviesTable.poster_path,
                 MoviesTable.release_date,
-                genre_names.label("genres"),
             )
             .where(has_active_source)
             .limit(query.n)
         )
 
-        result = await self._session.execute(stmt)
+        movie_rows = (await self._session.execute(stmt)).all()
+
+        movie_ids = [movie_id for movie_id, *_ in movie_rows]
+        genres_by_movie = await _get_genres_by_movie(self._session, movie_ids)
 
         return [
             MovieCardDto(
@@ -184,9 +187,9 @@ class TopNHandler:
                 title=title,
                 poster_path=poster_path,
                 year=release_date.year if release_date else None,
-                genres=list(genres or []),
+                genres=genres_by_movie.get(movie_id, []),
             )
-            for movie_id, title, poster_path, release_date, genres in result.all()
+            for movie_id, title, poster_path, release_date in movie_rows
         ]
 
 
@@ -196,15 +199,6 @@ class MovieHandler:
         self._session = session_factory()
 
     async def execute(self, query: MovieQuery) -> Optional[MovieDetailsDto]:
-        genre_names = (
-            select(func.array_agg(GenresTable.name))
-            .select_from(MovieGenresTable)
-            .join(GenresTable, GenresTable.id == MovieGenresTable.genre_id)
-            .where(MovieGenresTable.movie_id == MoviesTable.id)
-            .correlate(MoviesTable)
-            .scalar_subquery()
-        )
-
         movie_stmt = select(
             MoviesTable.id,
             MoviesTable.title,
@@ -213,7 +207,6 @@ class MovieHandler:
             MoviesTable.poster_path,
             MoviesTable.backdrop_path,
             MoviesTable.release_date,
-            genre_names.label("genres"),
             MoviesTable.is_adult,
             MoviesTable.budget,
             MoviesTable.revenue,
@@ -234,6 +227,9 @@ class MovieHandler:
         if row is None:
             return None
 
+        movie_id = row.id
+        genres_by_movie = await _get_genres_by_movie(self._session, [movie_id])
+
         players_stmt = select(
             MovieSourcesTable.translation_title,
             MovieSourcesTable.iframe_url,
@@ -253,7 +249,7 @@ class MovieHandler:
             poster_path=row.poster_path,
             backdrop_path=row.backdrop_path,
             year=row.release_date.year if row.release_date else None,
-            genres=list(row.genres or []),
+            genres=genres_by_movie.get(movie_id, []),
             is_adult=row.is_adult,
             budget=row.budget,
             revenue=row.revenue,
