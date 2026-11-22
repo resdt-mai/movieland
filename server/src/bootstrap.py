@@ -17,7 +17,7 @@ from movie.application.query_handlers import (
 )
 from movie.infrastructure.services import HTTPTMDBService
 from movie_source.application.command_handlers import UpdateSourcesHandler
-from movie_source.infrastructure.provider import HttpProviderService
+from movie_source.infrastructure.services import HTTPKodikProviderService
 from settings import Settings
 from shared.infrastructure.persistence.unit_of_work import SqlAlchemyMovieUnitOfWork
 
@@ -66,7 +66,7 @@ async def bootstrap(settings: Settings) -> AsyncGenerator[AppContainer]:
     )
 
     try:
-        provider = HttpProviderService(
+        provider = HTTPKodikProviderService(
             provider_http_client,
             api_key=settings.provider_api_key,
             page_size=settings.provider_page_size,

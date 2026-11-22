@@ -17,7 +17,7 @@ _RETRYABLE_STATUSES = frozenset({429, 500, 502, 503, 504})
 _PROGRESS_EVERY_PAGES = 100
 
 
-class HttpProviderService(IProviderService):
+class HTTPKodikProviderService(IProviderService):
 
     def __init__(
         self,
