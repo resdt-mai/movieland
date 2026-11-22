@@ -43,3 +43,18 @@ class TopNQuery:
     def __post_init__(self) -> None:
         if self.n < 1:
             raise ValueError("Top count must be at least 1")
+
+
+@dataclass(frozen=True)
+class SearchQuery:
+    request: str
+    response_size: int
+
+    def __post_init__(self) -> None:
+        if self.response_size < 1:
+            raise ValueError("Search size must be at least 1")
+
+        if not self.request.strip():
+            raise ValueError("Request cannot be empty")
+
+        object.__setattr__(self, "request", self.request.strip())

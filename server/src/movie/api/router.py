@@ -2,7 +2,13 @@ from fastapi import APIRouter, Depends
 
 from bootstrap import AppContainer
 from movie.application.commands import FetchMoviesCommand
-from movie.application.queries import HeroQuery, MovieCardsQuery, MovieQuery, TopNQuery
+from movie.application.queries import (
+    HeroQuery,
+    MovieCardsQuery,
+    MovieQuery,
+    SearchQuery,
+    TopNQuery,
+)
 from shared.domain.value_objects import MovieId
 
 from .dependencies import get_container
@@ -19,6 +25,17 @@ async def get_movie_cards(
     query = MovieCardsQuery(page=page, page_size=page_size)
     cards = await container.get_movie_cards.execute(query)
     return {"cards": [c.to_record() for c in cards.items], "total": cards.total}
+
+
+@router.get("/search")
+async def search_movies(
+    request: str,
+    response_size: int,
+    container: AppContainer = Depends(get_container),
+):
+    query = SearchQuery(request=request, response_size=response_size)
+    cards = await container.search_movies.execute(query)
+    return {"cards": [c.to_record() for c in cards]}
 
 
 @router.get("/hero_slides")

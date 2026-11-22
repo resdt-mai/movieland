@@ -11,6 +11,7 @@ from movie.application.query_handlers import (
     HeroesHandler,
     MovieCardsHandler,
     MovieHandler,
+    SearchHandler,
     TopNHandler,
 )
 from movie.infrastructure.services import HTTPTMDBService
@@ -29,6 +30,7 @@ class AppContainer:
     get_top_n: TopNHandler
     get_movie_cards: MovieCardsHandler
     get_movie: MovieHandler
+    search_movies: SearchHandler
 
 
 @asynccontextmanager
@@ -83,6 +85,7 @@ async def bootstrap(settings: Settings) -> AsyncGenerator[AppContainer]:
             get_top_n=TopNHandler(session_factory),
             get_movie_cards=MovieCardsHandler(session_factory),
             get_movie=MovieHandler(session_factory),
+            search_movies=SearchHandler(session_factory),
         )
     finally:
         await engine.dispose()

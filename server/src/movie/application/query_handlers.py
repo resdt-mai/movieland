@@ -1,7 +1,7 @@
 from typing import Callable, Optional, Sequence
 from uuid import UUID
 
-from sqlalchemy import exists, func, select
+from sqlalchemy import ColumnElement, exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from shared.domain.value_objects import GenreId, MovieId
@@ -20,7 +20,22 @@ from .dto import (
     MovieDetailsDto,
     MoviePlayerDto,
 )
-from .queries import HeroQuery, MovieCardsQuery, MovieQuery, TopNQuery
+from .queries import HeroQuery, MovieCardsQuery, MovieQuery, SearchQuery, TopNQuery
+
+
+def _escape_like(value: str) -> str:
+    return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
+def _has_active_source() -> ColumnElement[bool]:
+    return (
+        exists()
+        .where(
+            MovieSourcesTable.movie_id == MoviesTable.id,
+            MovieSourcesTable.is_active.is_(True),
+        )
+        .correlate(MoviesTable)
+    )
 
 
 async def _get_genres_by_movie(
@@ -76,6 +91,7 @@ class MovieCardsHandler:
                 MoviesTable.release_date,
             )
             .where(has_active_source)
+            .order_by(MoviesTable.popularity.desc().nulls_last(), MoviesTable.id)
             .limit(query.page_size)
             .offset((query.page - 1) * query.page_size)
         )
@@ -104,15 +120,6 @@ class HeroesHandler:
         self._session = session_factory()
 
     async def execute(self, query: HeroQuery) -> list[HeroSlideDto]:
-        has_active_source = (
-            exists()
-            .where(
-                MovieSourcesTable.movie_id == MoviesTable.id,
-                MovieSourcesTable.is_active.is_(True),
-            )
-            .correlate(MoviesTable)
-        )
-
         stmt = (
             select(
                 MoviesTable.id,
@@ -123,11 +130,12 @@ class HeroesHandler:
                 MoviesTable.release_date,
             )
             .where(
-                has_active_source,
+                _has_active_source(),
                 MoviesTable.overview.is_not(None),
                 MoviesTable.poster_path.is_not(None),
                 MoviesTable.backdrop_path.is_not(None),
             )
+            .order_by(MoviesTable.popularity.desc().nulls_last(), MoviesTable.id)
             .limit(query.count)
         )
 
@@ -156,15 +164,6 @@ class TopNHandler:
         self._session = session_factory()
 
     async def execute(self, query: TopNQuery) -> list[MovieCardDto]:
-        has_active_source = (
-            exists()
-            .where(
-                MovieSourcesTable.movie_id == MoviesTable.id,
-                MovieSourcesTable.is_active.is_(True),
-            )
-            .correlate(MoviesTable)
-        )
-
         stmt = (
             select(
                 MoviesTable.id,
@@ -172,7 +171,8 @@ class TopNHandler:
                 MoviesTable.poster_path,
                 MoviesTable.release_date,
             )
-            .where(has_active_source)
+            .where(_has_active_source())
+            .order_by(MoviesTable.popularity.desc().nulls_last(), MoviesTable.id)
             .limit(query.n)
         )
 
@@ -265,3 +265,56 @@ class MovieHandler:
                 for player in player_rows
             ],
         )
+
+
+class SearchHandler:
+
+    def __init__(self, session_factory: Callable[[], AsyncSession]) -> None:
+        self._session = session_factory()
+
+    async def execute(self, query: SearchQuery) -> list[MovieCardDto]:
+        request = query.request
+        pattern = f"%{_escape_like(request)}%"
+
+        matches = or_(
+            MoviesTable.title.ilike(pattern, escape="\\"),
+            MoviesTable.original_title.ilike(pattern, escape="\\"),
+            MoviesTable.title.op("%")(request),
+            MoviesTable.original_title.op("%")(request),
+        )
+
+        score = func.greatest(
+            func.similarity(MoviesTable.title, request),
+            func.similarity(MoviesTable.original_title, request),
+        )
+
+        stmt = (
+            select(
+                MoviesTable.id,
+                MoviesTable.title,
+                MoviesTable.poster_path,
+                MoviesTable.release_date,
+            )
+            .where(_has_active_source(), matches)
+            .order_by(
+                score.desc(),
+                MoviesTable.popularity.desc().nulls_last(),
+                MoviesTable.id,
+            )
+            .limit(query.response_size)
+        )
+        movie_rows = (await self._session.execute(stmt)).all()
+
+        movie_ids = [movie_id for movie_id, *_ in movie_rows]
+        genres_by_movie = await _get_genres_by_movie(self._session, movie_ids)
+
+        return [
+            MovieCardDto(
+                movie_id=MovieId(str(movie_id)),
+                title=title,
+                poster_path=poster_path,
+                year=release_date.year if release_date else None,
+                genres=genres_by_movie.get(movie_id, []),
+            )
+            for movie_id, title, poster_path, release_date in movie_rows
+        ]
