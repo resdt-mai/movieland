@@ -63,6 +63,7 @@ async def bootstrap(settings: Settings) -> AsyncGenerator[AppContainer]:
             "Accept": "application/json",
         },
         timeout=Timeout(15.0, connect=5.0),
+        http2=True,
     )
 
     try:
