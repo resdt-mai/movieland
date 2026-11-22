@@ -6,6 +6,7 @@ from functools import partial
 from httpx import AsyncClient, Limits, Timeout
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
+from genre.application.query_handlers import ActiveGenresHandler
 from movie.application.command_handlers import FetchMoviesHandler
 from movie.application.query_handlers import (
     HeroesHandler,
@@ -31,6 +32,8 @@ class AppContainer:
     get_movie_cards: MovieCardsHandler
     get_movie: MovieHandler
     search_movies: SearchHandler
+
+    get_genres: ActiveGenresHandler
 
 
 @asynccontextmanager
@@ -86,6 +89,7 @@ async def bootstrap(settings: Settings) -> AsyncGenerator[AppContainer]:
             get_movie_cards=MovieCardsHandler(session_factory),
             get_movie=MovieHandler(session_factory),
             search_movies=SearchHandler(session_factory),
+            get_genres=ActiveGenresHandler(session_factory),
         )
     finally:
         await engine.dispose()

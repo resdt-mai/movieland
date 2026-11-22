@@ -11,9 +11,8 @@ from movie.application.queries import (
     SearchQuery,
     TopNQuery,
 )
+from shared.api.dependencies import get_container
 from shared.domain.value_objects import GenreId, MovieId
-
-from .dependencies import get_container
 
 router = APIRouter(prefix="/movies")
 
