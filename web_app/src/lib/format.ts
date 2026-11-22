@@ -14,3 +14,7 @@ export function formatRating(value: number): string {
     maximumFractionDigits: 1,
   });
 }
+
+export function capitalize(value: string): string {
+  return value.charAt(0).toUpperCase() + value.slice(1);
+}

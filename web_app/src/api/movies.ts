@@ -54,6 +54,7 @@ interface MovieResponse {
 interface GetMovieCardsParams {
   page: number;
   pageSize: number;
+  genreId?: string;
   signal?: AbortSignal;
 }
 
@@ -74,10 +75,15 @@ export function toMovieCard(dto: MovieCardDto): MovieCard {
 export async function getMovieCards({
   page,
   pageSize,
+  genreId,
   signal,
 }: GetMovieCardsParams): Promise<MoviePage> {
   const data = await getJson<MovieCardsResponse>(`${MOVIES_PATH}/`, {
-    params: { page, page_size: pageSize },
+    params: {
+      page,
+      page_size: pageSize,
+      ...(genreId ? { genre_id: genreId } : {}),
+    },
     signal,
   });
 
@@ -152,4 +158,23 @@ export async function getMovie(
     }
     throw error;
   }
+}
+
+interface SearchMoviesParams {
+  query: string;
+  size: number;
+  signal?: AbortSignal;
+}
+
+export async function searchMovies({
+  query,
+  size,
+  signal,
+}: SearchMoviesParams): Promise<MovieCard[]> {
+  const data = await getJson<{ cards: MovieCardDto[] }>(
+    `${MOVIES_PATH}/search`,
+    { params: { request: query, response_size: size }, signal },
+  );
+
+  return data.cards.map(toMovieCard);
 }

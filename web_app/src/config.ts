@@ -24,6 +24,7 @@ export const BACKDROP_SIZES = {
 export const POSTER_SIZES = {
   card: "w342",
   detail: "w500",
+  thumb: "w154",
 } as const;
 
 export const PAGE_SIZE = 24;
@@ -33,3 +34,7 @@ export const SITE_NAME = "MovieLand";
 export const HERO_SLIDES_COUNT = 6;
 export const HERO_AUTOPLAY_MS = 6000;
 export const TOP_MOVIES_COUNT = 10;
+
+export const SEARCH_MIN_LENGTH = 2;
+export const SEARCH_RESULTS_COUNT = 8;
+export const SEARCH_DEBOUNCE_MS = 300;

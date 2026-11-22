@@ -5,6 +5,8 @@ import { Header } from "./components/header";
 import { CatalogPage } from "./pages/catalog-page";
 import { HomePage } from "./pages/home-page";
 import { MoviePage } from "./pages/movie-page";
+import { SearchPage } from "./pages/search-page";
+import { GenrePage } from "./pages/genre-page";
 
 export default function App() {
   return (
@@ -23,6 +25,8 @@ export default function App() {
             }
           />
           <Route path="/movie/:movieId" element={<MoviePage />} />
+          <Route path="/search" element={<SearchPage />} />
+          <Route path="/genres/:genreId" element={<GenrePage />} />
         </Routes>
       </main>
     </div>

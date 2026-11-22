@@ -1,15 +1,25 @@
+import type { ComponentType } from "react";
 import { Link, NavLink } from "react-router";
 
 import { SITE_NAME } from "../config";
 import { Container } from "./container";
+import { SearchIcon } from "./search-icon";
 
-const NAV_ITEMS = [
+interface NavItem {
+  to: string;
+  label: string;
+  end: boolean;
+  icon?: ComponentType<{ className?: string }>;
+}
+
+const NAV_ITEMS: NavItem[] = [
   { to: "/", label: "Главная", end: true },
   { to: "/movies", label: "Все фильмы", end: false },
+  { to: "/search", label: "Поиск", end: false, icon: SearchIcon },
 ];
 
 function navLinkClass({ isActive }: { isActive: boolean }): string {
-  return `text-sm font-medium transition-colors ${
+  return `inline-flex items-center gap-1.5 text-sm font-medium transition-colors ${
     isActive ? "text-white" : "text-neutral-400 hover:text-white"
   }`;
 }
@@ -25,14 +35,10 @@ export function Header() {
           aria-label="Основная навигация"
           className="flex items-center gap-6"
         >
-          {NAV_ITEMS.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.end}
-              className={navLinkClass}
-            >
-              {item.label}
+          {NAV_ITEMS.map(({ to, label, end, icon: Icon }) => (
+            <NavLink key={to} to={to} end={end} className={navLinkClass}>
+              {Icon && <Icon className="size-4" />}
+              {label}
             </NavLink>
           ))}
         </nav>
