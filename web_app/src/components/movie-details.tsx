@@ -100,10 +100,10 @@ export function MovieDetails({ movie }: MovieDetailsProps) {
             >
               {movie.genres.map((genre) => (
                 <li
-                  key={genre}
+                  key={genre.id}
                   className="rounded-full bg-white/10 px-3 py-1 text-xs text-neutral-200"
                 >
-                  {genre}
+                  {genre.name}
                 </li>
               ))}
             </ul>

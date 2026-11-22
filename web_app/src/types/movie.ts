@@ -1,10 +1,16 @@
+export interface Genre {
+  id: string;
+  name: string;
+}
+
 export interface MovieCard {
   movieId: string;
   title: string;
   posterPath: string | null;
   year: number | null;
-  genres: string[];
+  genres: Genre[];
 }
+
 export interface Player {
   title: string;
   iframeUrl: string;
@@ -20,7 +26,7 @@ export interface Movie {
   isAdult: boolean;
   voteAverage: number | null;
   runtime: number | null;
-  genres: string[];
+  genres: Genre[];
   players: Player[];
 }
 
@@ -39,5 +45,5 @@ export interface HeroSlide {
   overview: string;
   backdropPath: string;
   year: number | null;
-  genres: string[];
+  genres: Genre[];
 }

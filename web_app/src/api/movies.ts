@@ -4,17 +4,23 @@ import type {
   MovieShelf,
   Player,
   MovieCard,
+  Genre,
 } from "../types/movie";
 import { ApiError, getJson } from "./http";
 
 const MOVIES_PATH = "/movies";
+
+export interface GenreDto {
+  id: string;
+  name: string;
+}
 
 export interface MovieCardDto {
   movie_id: string;
   title: string;
   poster_path: string | null;
   year: number | null;
-  genres: string[];
+  genres: GenreDto[];
 }
 
 interface PlayerDto {
@@ -32,7 +38,7 @@ interface MovieDto {
   is_adult: boolean;
   vote_average: number | null;
   runtime: number | null;
-  genres: string[];
+  genres: GenreDto[];
   players: PlayerDto[];
 }
 
@@ -51,13 +57,17 @@ interface GetMovieCardsParams {
   signal?: AbortSignal;
 }
 
+export function toGenre(dto: GenreDto): Genre {
+  return { id: dto.id, name: dto.name };
+}
+
 export function toMovieCard(dto: MovieCardDto): MovieCard {
   return {
     movieId: dto.movie_id,
     title: dto.title,
     posterPath: dto.poster_path,
     year: dto.year,
-    genres: dto.genres,
+    genres: dto.genres.map(toGenre),
   };
 }
 
@@ -133,7 +143,7 @@ export async function getMovie(
       isAdult: data.movie.is_adult,
       voteAverage: data.movie.vote_average,
       runtime: data.movie.runtime,
-      genres: data.movie.genres,
+      genres: data.movie.genres.map(toGenre),
       players: toPlayers(data.movie.players),
     };
   } catch (error) {

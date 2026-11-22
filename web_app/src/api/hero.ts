@@ -1,6 +1,8 @@
 import { HERO_SLIDES_COUNT } from "../config";
 import type { HeroSlide } from "../types/movie";
 import { getJson } from "./http";
+import { toGenre } from "./movies";
+import type { GenreDto } from "./movies";
 
 interface HeroSlideDto {
   movie_id: string;
@@ -9,7 +11,7 @@ interface HeroSlideDto {
   poster_path: string;
   backdrop_path: string;
   year: number | null;
-  genres: string[];
+  genres: GenreDto[];
 }
 
 function toHeroSlide(dto: HeroSlideDto): HeroSlide {
@@ -19,7 +21,7 @@ function toHeroSlide(dto: HeroSlideDto): HeroSlide {
     overview: dto.overview,
     backdropPath: dto.backdrop_path,
     year: dto.year,
-    genres: dto.genres,
+    genres: dto.genres.map(toGenre),
   };
 }
 export async function getHeroSlides(

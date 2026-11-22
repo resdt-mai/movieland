@@ -31,7 +31,10 @@ function HeroSlideView({
   const active = offset === 0;
   const animationDuration =
     !dragging && Math.abs(offset) <= 1 ? "duration-500" : "duration-0";
-  const meta = [slide.year, ...slide.genres.slice(0, 3)]
+  const meta = [
+    slide.year,
+    ...slide.genres.slice(0, 3).map((genre) => genre.name),
+  ]
     .filter((item) => item !== null)
     .join(" · ");
 
