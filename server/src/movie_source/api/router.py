@@ -9,5 +9,5 @@ router = APIRouter(prefix="/movie_sources")
 
 @router.post("/update")
 async def update(container: AppContainer = Depends(get_container)):
-    command = UpdateSourcesCommand(degradation_coefficient=0.3)
+    command = UpdateSourcesCommand()
     await container.update_sources.execute(command)

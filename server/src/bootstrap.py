@@ -79,6 +79,7 @@ async def bootstrap(settings: Settings) -> AsyncGenerator[AppContainer]:
             update_sources=UpdateSourcesHandler(
                 uow_factory=uow_factory,
                 provider=provider,
+                degradation_coefficient=settings.provider_degradation_coefficient,
             ),
             fetch_movies=FetchMoviesHandler(
                 uow_factory=uow_factory,

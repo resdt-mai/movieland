@@ -16,6 +16,7 @@ class Settings:
     provider_connect_timeout: float = 5.0
     provider_read_timeout: float = 30.0
     provider_page_size: int = 100
+    provider_degradation_coefficient: float = 0.3
     provider_max_attempts: int = 3
     provider_retry_period: timedelta = timedelta(days=1)
 

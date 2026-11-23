@@ -15,9 +15,11 @@ class UpdateSourcesHandler:
         self,
         uow_factory: Callable[[], MovieUnitOfWork],
         provider: IProviderService,
+        degradation_coefficient: float,
     ) -> None:
         self._uow_factory = uow_factory
         self._provider = provider
+        self._degradation_coefficient = degradation_coefficient
 
     async def execute(self, command: UpdateSourcesCommand) -> None:
         try:
@@ -32,7 +34,7 @@ class UpdateSourcesHandler:
             source_map = {s.provider_movie_id: s for s in sources}
 
             active_amount = sum(1 for s in source_map.values() if s.is_active)
-            if len(provider_movies) < active_amount * command.degradation_coefficient:
+            if len(provider_movies) < active_amount * self._degradation_coefficient:
                 raise PartialContentError
 
             for source in source_map.values():
