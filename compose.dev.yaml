@@ -1,0 +1,50 @@
+x-server-dev: &server-dev
+  build: ./server
+  image: ${SERVER_IMAGE:-movieland-server:dev}
+  volumes:
+    - ./server/src:/app/src
+  depends_on:
+    database:
+      condition: service_healthy
+
+services:
+  web-app:
+    build:
+      context: ./web_app
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: /api
+        VITE_TMDB_IMAGE_BASE_URL: /tmdb
+    image: ${WEB_IMAGE:-movieland-web:dev}
+
+  server:
+    <<: *server-dev
+    ports: [ "8000:8000" ]
+    command: [ "--host", "0.0.0.0", "--port", "8000", "--reload" ]
+
+  update-scheduler:
+    <<: *server-dev
+
+  migrations:
+    <<: *server-dev
+    volumes:
+      - ./server/src:/app/src
+      - ./server/migrations:/app/migrations
+
+  database:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: ${DB_NAME:?set DB_NAME in .env}
+      POSTGRES_USER: ${DB_USER:?set DB_USER in .env}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}" ]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports: [ "5434:5432" ]
+
+volumes:
+  postgres_data:

@@ -1,0 +1,25 @@
+x-server-image: &server-image ${SERVER_IMAGE:?set SERVER_IMAGE in .env}
+
+x-restart: &restart
+  restart: unless-stopped
+
+x-host-access: &host-access
+  extra_hosts:
+    - "host.docker.internal:host-gateway"
+
+services:
+  web-app:
+    image: ${WEB_IMAGE:?set WEB_IMAGE in .env}
+    <<: *restart
+
+  server:
+    image: *server-image
+    <<: [ *host-access, *restart ]
+
+  update-scheduler:
+    image: *server-image
+    <<: [ *host-access, *restart ]
+
+  migrations:
+    image: *server-image
+    <<: *host-access

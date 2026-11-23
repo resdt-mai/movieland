@@ -2,34 +2,25 @@ x-dns: &dns
   - 9.9.9.9
   - 149.112.112.112
 
-x-prod-env: &prod-env
-  DB_URL: postgresql+psycopg://postgres:postgres@database:5432/postgres
+x-db-env: &db-env
+  DB_URL: postgresql+psycopg://${DB_USER:?set DB_USER in .env}:${DB_PASSWORD:?set DB_PASSWORD in .env}@${DB_HOST:?set DB_HOST in .env}:${DB_PORT:?set DB_PORT in .env}/${DB_NAME:?set DB_NAME in .env}
 
-x-server-build: &server-build
-  build: ./server
-  image: ${SERVER_IMAGE:-movieland-server:prod}
+x-server-env: &server-env
+  <<: *db-env
+  PROVIDER_BASE_URL: ${PROVIDER_BASE_URL:?set PROVIDER_BASE_URL in .env}
+  PROVIDER_API_KEY: ${PROVIDER_API_KEY:?set PROVIDER_API_KEY in .env}
+  TMDB_BASE_URL: ${TMDB_BASE_URL:?set TMDB_BASE_URL in .env}
+  TMDB_API_TOKEN: ${TMDB_API_TOKEN:?set TMDB_API_TOKEN in .env}
 
 x-server-service: &server-service
-  <<: *server-build
-  env_file: .env
-  environment: *prod-env
+  environment: *server-env
   dns: *dns
-  restart: unless-stopped
   depends_on:
-    database:
-      condition: service_healthy
     migrations:
       condition: service_completed_successfully
 
 services:
   web-app:
-    build:
-      context: ./web_app
-      dockerfile: Dockerfile
-      args:
-        VITE_API_BASE_URL: /api
-        VITE_TMDB_IMAGE_BASE_URL: /tmdb
-    image: ${WEB_IMAGE:-movieland-web:prod}
     volumes:
       - tmdb_cache:/var/cache/nginx/tmdb
     ports:
@@ -37,7 +28,6 @@ services:
     depends_on:
       - server
     dns: *dns
-    restart: unless-stopped
 
   server:
     <<: *server-service
@@ -48,28 +38,9 @@ services:
     profiles: [ "scheduler" ]
 
   migrations:
-    <<: *server-build
-    depends_on:
-      database:
-        condition: service_healthy
-    environment: *prod-env
+    environment: *db-env
     entrypoint: ""
     command: alembic upgrade head
 
-  database:
-    image: postgres:17
-    environment:
-      POSTGRES_DB: postgres
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-    healthcheck:
-      test: [ "CMD-SHELL", "pg_isready -U postgres" ]
-      interval: 5s
-      timeout: 3s
-      retries: 10
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-
 volumes:
-  postgres_data:
   tmdb_cache:
