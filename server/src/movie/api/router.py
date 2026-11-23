@@ -26,7 +26,7 @@ async def get_movie_cards(
 ):
     parsed_genre_id = GenreId(genre_id) if genre_id else None
     query = MovieCardsQuery(page=page, page_size=page_size, genre_id=parsed_genre_id)
-    cards = await container.get_movie_cards.execute(query)
+    cards = await container.queries.get_movie_cards.execute(query)
     return {"cards": [c.to_record() for c in cards.items], "total": cards.total}
 
 
@@ -37,32 +37,32 @@ async def search_movies(
     container: AppContainer = Depends(get_container),
 ):
     query = SearchQuery(request=request, response_size=response_size)
-    cards = await container.search_movies.execute(query)
+    cards = await container.queries.search_movies.execute(query)
     return {"cards": [c.to_record() for c in cards]}
 
 
 @router.get("/hero_slides")
 async def get_heroes(count: int, container: AppContainer = Depends(get_container)):
     query = HeroQuery(count)
-    slides = await container.get_heroes.execute(query)
+    slides = await container.queries.get_heroes.execute(query)
     return {"slides": [s.to_record() for s in slides]}
 
 
 @router.get("/top")
 async def get_top_n(n: int, container: AppContainer = Depends(get_container)):
     query = TopNQuery(n)
-    cards = await container.get_top_n.execute(query)
+    cards = await container.queries.get_top_n.execute(query)
     return {"cards": [c.to_record() for c in cards]}
 
 
 @router.post("/fetch")
 async def fetch(container: AppContainer = Depends(get_container)):
     command = FetchMoviesCommand()
-    await container.fetch_movies.execute(command)
+    await container.commands.fetch_movies.execute(command)
 
 
 @router.get("/{movie_id}")
 async def get_movie(movie_id: str, container: AppContainer = Depends(get_container)):
     query = MovieQuery(movie_id=MovieId(movie_id))
-    movie = await container.get_movie.execute(query)
+    movie = await container.queries.get_movie.execute(query)
     return {"movie": movie.to_record() if movie else None}

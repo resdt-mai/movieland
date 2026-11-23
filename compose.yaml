@@ -1,24 +1,27 @@
+x-dns: &dns
+  - 9.9.9.9
+  - 149.112.112.112
+
 x-prod-env: &prod-env
   DB_URL: postgresql+psycopg://postgres:postgres@database:5432/postgres
 
 x-server-build: &server-build
   build: ./server
-  image: movieland-server:prod
+  image: ${SERVER_IMAGE:-movieland-server:prod}
+
+x-server-service: &server-service
+  <<: *server-build
+  env_file: .env
+  environment: *prod-env
+  dns: *dns
+  restart: unless-stopped
+  depends_on:
+    database:
+      condition: service_healthy
+    migrations:
+      condition: service_completed_successfully
 
 services:
-  server:
-    <<: *server-build
-    env_file: .env
-    environment: *prod-env
-    depends_on:
-      database:
-        condition: service_healthy
-      migrations:
-        condition: service_completed_successfully
-    dns:
-      - 9.9.9.9
-      - 149.112.112.112
-
   web-app:
     build:
       context: ./web_app
@@ -26,16 +29,32 @@ services:
       args:
         VITE_API_BASE_URL: /api
         VITE_TMDB_IMAGE_BASE_URL: /tmdb
+    image: ${WEB_IMAGE:-movieland-web:prod}
     volumes:
       - tmdb_cache:/var/cache/nginx/tmdb
     ports:
       - "3000:80"
     depends_on:
       - server
-    dns:
-      - 9.9.9.9
-      - 149.112.112.112
+    dns: *dns
     restart: unless-stopped
+
+  server:
+    <<: *server-service
+
+  update-scheduler:
+    <<: *server-service
+    entrypoint: [ "python", "-m", "scheduler" ]
+    profiles: [ "scheduler" ]
+
+  migrations:
+    <<: *server-build
+    depends_on:
+      database:
+        condition: service_healthy
+    environment: *prod-env
+    entrypoint: ""
+    command: alembic upgrade head
 
   database:
     image: postgres:17
@@ -50,15 +69,6 @@ services:
       retries: 10
     volumes:
       - postgres_data:/var/lib/postgresql/data
-
-  migrations:
-    <<: *server-build
-    depends_on:
-      database:
-        condition: service_healthy
-    environment: *prod-env
-    entrypoint: ""
-    command: alembic upgrade head
 
 volumes:
   postgres_data:

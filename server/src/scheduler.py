@@ -1,0 +1,56 @@
+import asyncio
+import logging
+import signal
+
+from bootstrap import CommandContainer, bootstrap_commands
+from logger import setup_logging
+from movie.application.commands import FetchMoviesCommand
+from movie_source.application.commands import UpdateSourcesCommand
+from settings import Settings
+
+logger = logging.getLogger(__name__)
+
+
+async def run_cycle(commands: CommandContainer) -> None:
+    logger.info("Cycle started")
+
+    try:
+        await commands.update_sources.execute(UpdateSourcesCommand())
+        logger.info("Provider sync finished")
+    except Exception:
+        logger.exception("Provider sync failed")
+
+    try:
+        await commands.fetch_movies.execute(FetchMoviesCommand())
+        logger.info("Movie mapping finished")
+    except Exception:
+        logger.exception("Movie mapping failed")
+
+    logger.info("Cycle finished")
+
+
+async def run_forever(commands: CommandContainer, interval_seconds: float) -> None:
+    while True:
+        await run_cycle(commands)
+        await asyncio.sleep(interval_seconds)
+
+
+async def main() -> None:
+    settings = Settings()
+    setup_logging(settings.log_level)
+
+    loop = asyncio.get_running_loop()
+    main_task = asyncio.current_task()
+    assert main_task is not None
+    for sig in (signal.SIGINT, signal.SIGTERM):
+        loop.add_signal_handler(sig, main_task.cancel)
+
+    try:
+        async with bootstrap_commands(settings) as commands:
+            await run_forever(commands, settings.scheduler_interval.total_seconds())
+    except asyncio.CancelledError:
+        logger.info("Scheduler stopped")
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
