@@ -16,6 +16,8 @@ services:
         VITE_API_BASE_URL: /api
         VITE_TMDB_IMAGE_BASE_URL: /tmdb
     image: ${WEB_IMAGE:-movieland-web:dev}
+    ports:
+      - "3000:80"
 
   server:
     <<: *server-dev

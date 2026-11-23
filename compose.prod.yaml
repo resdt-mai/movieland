@@ -8,6 +8,23 @@ x-host-access: &host-access
     - "host.docker.internal:host-gateway"
 
 services:
+  caddy:
+    image: caddy:2
+    depends_on:
+      web-app:
+        condition: service_started
+    environment:
+      DOMAIN: ${DOMAIN:-}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    <<: *restart
+
   web-app:
     image: ${WEB_IMAGE:?set WEB_IMAGE in .env}
     <<: *restart
@@ -23,3 +40,7 @@ services:
   migrations:
     image: *server-image
     <<: *host-access
+
+volumes:
+  caddy_data:
+  caddy_config:

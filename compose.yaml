@@ -23,8 +23,6 @@ services:
   web-app:
     volumes:
       - tmdb_cache:/var/cache/nginx/tmdb
-    ports:
-      - "3000:80"
     depends_on:
       - server
     dns: *dns
