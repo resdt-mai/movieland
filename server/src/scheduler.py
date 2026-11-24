@@ -4,9 +4,9 @@ import signal
 
 from bootstrap import CommandContainer, bootstrap_commands
 from logger import setup_logging
-from movie.application.commands import FetchMoviesCommand
-from movie_source.application.commands import UpdateSourcesCommand
 from settings import Settings
+from title.application.commands import FetchTitlesCommand
+from video_source.application.commands import UpdateVideoSourcesCommand
 
 logger = logging.getLogger(__name__)
 
@@ -15,16 +15,16 @@ async def run_cycle(commands: CommandContainer) -> None:
     logger.info("Cycle started")
 
     try:
-        await commands.update_sources.execute(UpdateSourcesCommand())
+        await commands.update_sources.execute(UpdateVideoSourcesCommand())
         logger.info("Provider sync finished")
     except Exception:
         logger.exception("Provider sync failed")
 
     try:
-        await commands.fetch_movies.execute(FetchMoviesCommand())
-        logger.info("Movie mapping finished")
+        await commands.fetch_titles.execute(FetchTitlesCommand())
+        logger.info("Title mapping finished")
     except Exception:
-        logger.exception("Movie mapping failed")
+        logger.exception("Title mapping failed")
 
     logger.info("Cycle finished")
 

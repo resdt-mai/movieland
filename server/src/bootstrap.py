@@ -7,42 +7,42 @@ from httpx import AsyncClient, Limits, Timeout
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from genre.application.query_handlers import ActiveGenresHandler
-from movie.application.command_handlers import FetchMoviesHandler
-from movie.application.query_handlers import (
+from settings import Settings
+from shared.infrastructure.persistence.unit_of_work import SqlAlchemyCinemaUnitOfWork
+from title.application.command_handlers import FetchTitlesHandler
+from title.application.query_handlers import (
     HeroesHandler,
-    MovieCardsHandler,
-    MovieHandler,
     SearchHandler,
+    TitleCardsHandler,
+    TitleHandler,
     TopNHandler,
 )
-from movie.infrastructure.services import HTTPTMDBService
-from movie_source.application.command_handlers import UpdateSourcesHandler
-from movie_source.infrastructure.services import HTTPKodikProviderService
-from settings import Settings
-from shared.infrastructure.persistence.unit_of_work import SqlAlchemyMovieUnitOfWork
+from title.infrastructure.services import HTTPTMDBTitleService
+from video_source.application.command_handlers import UpdateVideoSourcesHandler
+from video_source.infrastructure.services import HTTPKodikProvider
 
 
 @dataclass(frozen=True, slots=True)
 class Infrastructure:
     session_factory: async_sessionmaker[AsyncSession]
-    uow_factory: Callable[[], SqlAlchemyMovieUnitOfWork]
-    provider: HTTPKodikProviderService
-    tmdb: HTTPTMDBService
+    uow_factory: Callable[[], SqlAlchemyCinemaUnitOfWork]
+    provider: HTTPKodikProvider
+    title_service: HTTPTMDBTitleService
 
 
 @dataclass(frozen=True, slots=True)
 class CommandContainer:
-    update_sources: UpdateSourcesHandler
-    fetch_movies: FetchMoviesHandler
+    update_sources: UpdateVideoSourcesHandler
+    fetch_titles: FetchTitlesHandler
 
 
 @dataclass(frozen=True, slots=True)
 class QueryContainer:
     get_heroes: HeroesHandler
     get_top_n: TopNHandler
-    get_movie_cards: MovieCardsHandler
-    get_movie: MovieHandler
-    search_movies: SearchHandler
+    get_title_cards: TitleCardsHandler
+    get_title: TitleHandler
+    search_titles: SearchHandler
     get_genres: ActiveGenresHandler
 
 
@@ -91,27 +91,27 @@ async def _open_infrastructure(settings: Settings) -> AsyncGenerator[Infrastruct
 
         yield Infrastructure(
             session_factory=session_factory,
-            uow_factory=partial(SqlAlchemyMovieUnitOfWork, session_factory),
-            provider=HTTPKodikProviderService(
+            uow_factory=partial(SqlAlchemyCinemaUnitOfWork, session_factory),
+            provider=HTTPKodikProvider(
                 provider_http_client,
                 api_key=settings.provider_api_key,
                 page_size=settings.provider_page_size,
                 max_attempts=settings.provider_max_attempts,
             ),
-            tmdb=HTTPTMDBService(tmdb_http_client),
+            title_service=HTTPTMDBTitleService(tmdb_http_client),
         )
 
 
 def _build_commands(infra: Infrastructure, settings: Settings) -> CommandContainer:
     return CommandContainer(
-        update_sources=UpdateSourcesHandler(
+        update_sources=UpdateVideoSourcesHandler(
             uow_factory=infra.uow_factory,
             provider=infra.provider,
             degradation_coefficient=settings.provider_degradation_coefficient,
         ),
-        fetch_movies=FetchMoviesHandler(
+        fetch_titles=FetchTitlesHandler(
             uow_factory=infra.uow_factory,
-            tmdb_service=infra.tmdb,
+            title_service=infra.title_service,
             retry_after=settings.tmdb_retry_period,
         ),
     )
@@ -122,9 +122,9 @@ def _build_queries(infra: Infrastructure) -> QueryContainer:
     return QueryContainer(
         get_heroes=HeroesHandler(session_factory),
         get_top_n=TopNHandler(session_factory),
-        get_movie_cards=MovieCardsHandler(session_factory),
-        get_movie=MovieHandler(session_factory),
-        search_movies=SearchHandler(session_factory),
+        get_title_cards=TitleCardsHandler(session_factory),
+        get_title=TitleHandler(session_factory),
+        search_titles=SearchHandler(session_factory),
         get_genres=ActiveGenresHandler(session_factory),
     )
 

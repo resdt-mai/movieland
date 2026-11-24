@@ -1,0 +1,11 @@
+from typing import Iterable, Protocol
+
+from shared.domain.value_objects import IMDBId
+
+from .entities import Title
+
+
+class ITitleRepository(Protocol):
+
+    async def get_many_by_imdb_ids(self, ids: Iterable[IMDBId]) -> list[Title]: ...
+    async def save_many(self, titles: Iterable[Title]) -> None: ...

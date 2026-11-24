@@ -6,8 +6,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from shared.domain.value_objects import GenreId
 from shared.infrastructure.persistence.tables import (
     GenresTable,
-    MovieGenresTable,
-    MovieSourcesTable,
+    TitleGenresTable,
+    VideoSourcesTable,
 )
 
 from .dto import GenreDto
@@ -23,9 +23,9 @@ class ActiveGenresHandler:
         has_watchable_movie = (
             exists()
             .where(
-                MovieGenresTable.genre_id == GenresTable.id,
-                MovieSourcesTable.movie_id == MovieGenresTable.movie_id,
-                MovieSourcesTable.is_active.is_(True),
+                TitleGenresTable.genre_id == GenresTable.id,
+                VideoSourcesTable.movie_id == TitleGenresTable.movie_id,
+                VideoSourcesTable.is_active.is_(True),
             )
             .correlate(GenresTable)
         )

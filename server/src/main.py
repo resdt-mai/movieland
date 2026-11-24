@@ -4,11 +4,11 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from bootstrap import bootstrap
-from genre.api.router import router as genre_router
+from genre.api.router import genres
 from logger import setup_logging
-from movie.api.router import router as movie_router
-from movie_source.api.router import router as movie_sources_router
 from settings import Settings
+from title.api.router import titles
+from video_source.api.router import sources
 
 
 @asynccontextmanager
@@ -23,9 +23,9 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
 
 
 app = FastAPI(lifespan=lifespan)
-app.include_router(movie_sources_router)
-app.include_router(movie_router)
-app.include_router(genre_router)
+app.include_router(sources)
+app.include_router(titles)
+app.include_router(genres)
 
 
 @app.get("/")

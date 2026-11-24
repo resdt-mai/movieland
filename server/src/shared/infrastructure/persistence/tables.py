@@ -21,7 +21,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from .base import Base
 
 
-class MoviesTable(Base):
+class TitlesTable(Base):
     __tablename__ = "movies"
     __table_args__ = (
         Index(
@@ -80,7 +80,7 @@ class GenresTable(Base):
     name: Mapped[str] = mapped_column(Text, nullable=False)
 
 
-class MovieGenresTable(Base):
+class TitleGenresTable(Base):
     __tablename__ = "movie_genres"
 
     movie_id: Mapped[uuid.UUID] = mapped_column(
@@ -94,7 +94,7 @@ class MovieGenresTable(Base):
     )
 
 
-class MovieSourcesTable(Base):
+class VideoSourcesTable(Base):
     __tablename__ = "movie_sources"
     __table_args__ = (
         CheckConstraint(

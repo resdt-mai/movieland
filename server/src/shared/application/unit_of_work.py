@@ -3,8 +3,8 @@ from types import TracebackType
 from typing import Optional, Self
 
 from genre.domain.repository import IGenreRepository
-from movie.domain.repository import IMovieRepository
-from movie_source.domain.repository import IMovieSourceRepository
+from title.domain.repository import ITitleRepository
+from video_source.domain.repository import IVideoSourceRepository
 
 
 class AsyncUnitOfWork(ABC):
@@ -31,7 +31,7 @@ class AsyncUnitOfWork(ABC):
     async def rollback(self) -> None: ...
 
 
-class MovieUnitOfWork(AsyncUnitOfWork):
-    movie: IMovieRepository
-    movie_source: IMovieSourceRepository
+class CinemaUnitOfWork(AsyncUnitOfWork):
+    title: ITitleRepository
+    video_source: IVideoSourceRepository
     genre: IGenreRepository

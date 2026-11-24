@@ -1,6 +1,5 @@
 from collections.abc import Iterable
-from itertools import islice
-from typing import Iterable, Iterator, TypeVar
+from typing import Iterable
 
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
@@ -9,19 +8,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from genre.domain.entities import Genre
 from genre.domain.repository import IGenreRepository
 from shared.infrastructure.persistence.tables import GenresTable
+from shared.infrastructure.utils import batched
 
 from .mappers import GenreMapper
 
 # 7 params per row: 1000 * 7 << asyncpg limits (32 767)
 _BATCH_SIZE = 1000
-
-T = TypeVar("T")
-
-
-def _batched(items: Iterable[T], size: int) -> Iterator[list[T]]:
-    it = iter(items)
-    while batch := list(islice(it, size)):
-        yield batch
 
 
 class SqlAlchemyGenreRepository(IGenreRepository):
@@ -40,7 +32,7 @@ class SqlAlchemyGenreRepository(IGenreRepository):
         if not unique:
             return
 
-        for batch in _batched(
+        for batch in batched(
             (GenreMapper.to_row(genre) for genre in unique.values()),
             _BATCH_SIZE,
         ):

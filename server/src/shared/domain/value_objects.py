@@ -19,7 +19,7 @@ class ComplexId(ABC):
         object.__setattr__(self, "value", self.value.strip())
 
 
-class MovieId(ComplexId):
+class TitleId(ComplexId):
 
     @classmethod
     def new(cls) -> Self:
@@ -40,14 +40,14 @@ class GenreSourceId(ComplexId):
         raise NotImplementedError
 
 
-class SourceId(ComplexId):
+class VideoSourceId(ComplexId):
 
     @classmethod
     def new(cls) -> Self:
         return cls(str(uuid.uuid4()))
 
 
-class ProviderMovieId(ComplexId):
+class ExternalVideoSourceId(ComplexId):
 
     @classmethod
     def new(cls) -> Self:
