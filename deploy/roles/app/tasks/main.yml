@@ -1,0 +1,5 @@
+---
+- ansible.builtin.import_tasks: configure.yml
+- ansible.builtin.import_tasks: restore.yml
+  tags: [restore]
+- ansible.builtin.import_tasks: up.yml

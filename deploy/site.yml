@@ -1,0 +1,10 @@
+---
+- name: Deploy movieland
+  hosts: all
+  become: true
+  roles:
+    - { role: base, tags: [base] }
+    - { role: registry, tags: [registry] }
+    - { role: postgres, tags: [postgres] }
+    - { role: backup, tags: [backup] }
+    - { role: app, tags: [app] }

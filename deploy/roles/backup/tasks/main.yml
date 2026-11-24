@@ -1,0 +1,30 @@
+---
+- name: Create OS user for backups
+  ansible.builtin.user:
+    name: "{{ db_user }}"
+    shell: /bin/bash
+    create_home: true
+
+- name: Create database dir
+  ansible.builtin.file:
+    path: "/home/{{ db_user }}/database"
+    state: directory
+    owner: "{{ db_user }}"
+    group: "{{ db_user }}"
+    mode: "0750"
+
+- name: Install backup script
+  ansible.builtin.template:
+    src: backup.sh.j2
+    dest: "/home/{{ db_user }}/database/backup.sh"
+    owner: "{{ db_user }}"
+    group: "{{ db_user }}"
+    mode: "0750"
+
+- name: Schedule daily backup
+  ansible.builtin.cron:
+    name: movieland db backup
+    user: "{{ db_user }}"
+    minute: "0"
+    hour: "3"
+    job: "/home/{{ db_user }}/database/backup.sh >> /home/{{ db_user }}/database/backup.log 2>&1"

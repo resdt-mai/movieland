@@ -1,0 +1,60 @@
+---
+- name: Create state dir
+  ansible.builtin.file:
+    path: "{{ restore_flag | dirname }}"
+    state: directory
+    mode: "0755"
+
+- name: Check restore flag
+  ansible.builtin.stat:
+    path: "{{ restore_flag }}"
+  register: restore_flag_stat
+
+- name: Restore data from dump
+  when: restore_from is defined and not restore_flag_stat.stat.exists
+  vars:
+    pg_bin: "/usr/lib/postgresql/{{ postgres_version }}/bin"
+  block:
+    - name: Run migrations to create schema
+      ansible.builtin.command:
+        cmd: docker compose run --rm migrations
+        chdir: "{{ app_dir }}"
+      changed_when: true
+
+    - name: Upload dump
+      ansible.builtin.copy:
+        src: "{{ restore_from | expanduser }}"
+        dest: /var/tmp/restore.dump
+        owner: postgres
+        mode: "0600"
+
+    - name: Build restore list without alembic_version
+      become_user: postgres
+      ansible.builtin.shell: |
+        set -o pipefail
+        {{ pg_bin }}/pg_restore -l /var/tmp/restore.dump | grep -v 'TABLE DATA public alembic_version ' > /var/tmp/restore.list
+      args:
+        executable: /bin/bash
+      changed_when: true
+
+    - name: pg_restore (data only, single transaction)
+      become_user: postgres
+      ansible.builtin.command: >-
+        {{ pg_bin }}/pg_restore --data-only --disable-triggers --single-transaction
+        -L /var/tmp/restore.list -d {{ db_name }} /var/tmp/restore.dump
+      changed_when: true
+
+    - name: Mark restore as done
+      ansible.builtin.file:
+        path: "{{ restore_flag }}"
+        state: touch
+        mode: "0644"
+
+  always:
+    - name: Remove dump and list
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop:
+        - /var/tmp/restore.dump
+        - /var/tmp/restore.list

@@ -1,0 +1,81 @@
+---
+- name: Add PGDG apt key
+  ansible.builtin.get_url:
+    url: https://www.postgresql.org/media/keys/ACCC4CF8.asc
+    dest: /etc/apt/keyrings/postgresql.asc
+    mode: "0644"
+
+- name: Add PGDG apt repository
+  ansible.builtin.deb822_repository:
+    name: pgdg
+    types: [deb]
+    uris: https://apt.postgresql.org/pub/repos/apt
+    suites: ["{{ ansible_facts.distribution_release }}-pgdg"]
+    components: [main]
+    signed_by: /etc/apt/keyrings/postgresql.asc
+
+- name: Install PostgreSQL
+  ansible.builtin.apt:
+    update_cache: true
+    name:
+      - "postgresql-{{ postgres_version }}"
+      - "postgresql-client-{{ postgres_version }}"
+      - python3-psycopg2
+
+- name: Configure listen_addresses
+  ansible.builtin.copy:
+    dest: "/etc/postgresql/{{ postgres_version }}/main/conf.d/10-movieland.conf"
+    mode: "0644"
+    content: |
+      listen_addresses = '{{ postgres_listen_addresses }}'
+  notify: Restart postgresql
+
+- name: Allow app user from docker networks only
+  ansible.builtin.blockinfile:
+    path: "/etc/postgresql/{{ postgres_version }}/main/pg_hba.conf"
+    marker: "# {mark} ANSIBLE movieland"
+    block: |
+      host  {{ db_name }}  {{ db_user }}  {{ postgres_docker_cidr }}  scram-sha-256
+  notify: Restart postgresql
+
+- name: Create systemd drop-in dir
+  ansible.builtin.file:
+    path: /etc/systemd/system/postgresql@.service.d
+    state: directory
+    mode: "0755"
+
+- name: Start PostgreSQL after Docker
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/postgresql@.service.d/after-docker.conf
+    mode: "0644"
+    content: |
+      [Unit]
+      Wants=docker.service
+      After=docker.service
+  notify:
+    - Reload systemd
+    - Restart postgresql
+
+- name: Apply pending handlers (config, systemd) before DB setup
+  ansible.builtin.meta: flush_handlers
+
+- name: Ensure PostgreSQL is running
+  ansible.builtin.service:
+    name: postgresql
+    state: started
+    enabled: true
+
+- name: Create DB role and database
+  become: true
+  become_user: postgres
+  block:
+    - name: Create role
+      community.postgresql.postgresql_user:
+        name: "{{ db_user }}"
+        password: "{{ vault_db_password }}"
+      no_log: true
+
+    - name: Create database
+      community.postgresql.postgresql_db:
+        name: "{{ db_name }}"
+        owner: "{{ db_user }}"

@@ -1,0 +1,7 @@
+---
+- name: Login to GitLab registry
+  community.docker.docker_login:
+    registry_url: "{{ registry_url }}"
+    username: "{{ vault_registry_user }}"
+    password: "{{ vault_registry_token }}"
+  no_log: true

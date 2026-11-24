@@ -1,0 +1,17 @@
+---
+- name: Ensure authorized_keys of the ssh user is not empty
+  ansible.builtin.shell: test -s "$HOME/.ssh/authorized_keys"
+  become: false
+  changed_when: false
+
+- name: Harden sshd (key-only access)
+  ansible.builtin.copy:
+    dest: /etc/ssh/sshd_config.d/00-hardening.conf
+    mode: "0644"
+    content: |
+      PasswordAuthentication no
+      KbdInteractiveAuthentication no
+      PermitRootLogin prohibit-password
+      PubkeyAuthentication yes
+    validate: sshd -t -f %s
+  notify: Restart ssh

@@ -1,0 +1,15 @@
+---
+- name: Install base packages
+  ansible.builtin.apt:
+    name: [ca-certificates, curl, gnupg, acl, cron, python3-docker]
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Create apt keyrings dir
+  ansible.builtin.file:
+    path: /etc/apt/keyrings
+    state: directory
+    mode: "0755"
+
+- ansible.builtin.import_tasks: ssh.yml
+- ansible.builtin.import_tasks: docker.yml

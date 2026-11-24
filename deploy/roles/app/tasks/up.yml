@@ -1,0 +1,23 @@
+---
+- name: Validate compose config (required variables, file resolution)
+  ansible.builtin.command:
+    cmd: docker compose config --quiet
+    chdir: "{{ app_dir }}"
+  changed_when: false
+
+- name: Start / update stack
+  community.docker.docker_compose_v2:
+    project_src: "{{ app_dir }}"
+    pull: always
+    remove_orphans: true
+    state: present
+
+- name: Show stack status
+  ansible.builtin.command:
+    cmd: docker compose ps
+    chdir: "{{ app_dir }}"
+  register: compose_ps
+  changed_when: false
+
+- ansible.builtin.debug:
+    var: compose_ps.stdout_lines
