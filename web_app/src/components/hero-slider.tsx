@@ -1,125 +1,305 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { PointerEvent } from "react";
 import { Link } from "react-router";
 
 import { BACKDROP_SIZES, HERO_AUTOPLAY_MS } from "../config";
 import { useHeroSlides } from "../hooks/use-hero-slides";
-import { useSwipe } from "../hooks/use-swipe";
 import { getBackdropUrl } from "../lib/poster";
-import type { HeroSlide } from "../types/movie";
+
 import { Container } from "./container";
 
 const HERO_HEIGHT = "h-[min(80svh,52rem)] min-h-[26rem]";
+
+const IMAGE_ANIMATION_MS = 700;
+const CONTENT_ANIMATION_MS = 300;
+const WHEEL_IDLE_MS = 80;
+const WHEEL_THRESHOLD = 55;
+const POINTER_THRESHOLD = 55;
+
+type Direction = 1 | -1;
+type TransitionPhase = "idle" | "prepare" | "running";
 
 function mod(value: number, divisor: number): number {
   return ((value % divisor) + divisor) % divisor;
 }
 
-interface HeroSlideViewProps {
-  slide: HeroSlide;
-  offset: number;
-  dragOffset: number;
-  dragging: boolean;
-}
-
-function HeroSlideView({
-  slide,
-  offset,
-  dragOffset,
-  dragging,
-}: HeroSlideViewProps) {
-  const backdropUrl = getBackdropUrl(slide.backdropPath, BACKDROP_SIZES.hero);
-  const active = offset === 0;
-  const animationDuration =
-    !dragging && Math.abs(offset) <= 1 ? "duration-500" : "duration-0";
-  const meta = [
-    slide.year,
-    ...slide.genres.slice(0, 3).map((genre) => genre.name),
-  ]
-    .filter((item) => item !== null)
-    .join(" · ");
-
-  return (
-    <article
-      aria-roledescription="slide"
-      aria-hidden={!active}
-      inert={!active}
-      style={{
-        transform: `translateX(calc(${offset * 100}% + ${dragOffset}px))`,
-      }}
-      className={`absolute inset-0 transition-transform ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none ${animationDuration}`}
-    >
-      {backdropUrl && (
-        <img
-          src={backdropUrl}
-          alt=""
-          draggable={false}
-          decoding="async"
-          fetchPriority={active ? "high" : "low"}
-          className="absolute inset-0 size-full object-cover"
-        />
-      )}
-      <div className="absolute inset-0 bg-linear-to-t from-neutral-950 via-neutral-950/25 to-transparent" />
-      <div className="absolute inset-0 bg-linear-to-r from-neutral-950/70 via-transparent to-transparent" />
-
-      <Container className="absolute inset-x-0 bottom-0 pb-14 sm:pb-16">
-        <div className="max-w-xl">
-          {meta && (
-            <p className="text-sm font-medium text-neutral-300">{meta}</p>
-          )}
-          <h2 className="mt-2 line-clamp-2 text-4xl font-bold tracking-tight sm:text-6xl">
-            {slide.title}
-          </h2>
-          <p className="mt-3 line-clamp-2 text-base text-neutral-300">
-            {slide.overview}
-          </p>
-          <Link
-            to={`/movie/${encodeURIComponent(slide.movieId)}`}
-            draggable={false}
-            className="mt-6 inline-block rounded-lg bg-white px-8 py-3 font-semibold text-black transition-colors hover:bg-neutral-200"
-          >
-            Смотреть
-          </Link>
-        </div>
-      </Container>
-    </article>
-  );
-}
-
 export function HeroSlider() {
   const { data, isPending } = useHeroSlides();
+
+  const slides = useMemo(() => data ?? [], [data]);
+  const count = slides.length;
+
   const [index, setIndex] = useState(0);
+  const [contentIndex, setContentIndex] = useState(0);
+  const [outgoingIndex, setOutgoingIndex] = useState<number | null>(null);
+  const [direction, setDirection] = useState<Direction>(1);
+  const [phase, setPhase] = useState<TransitionPhase>("idle");
+  const [contentVisible, setContentVisible] = useState(true);
   const [paused, setPaused] = useState(false);
 
-  const slides = data ?? [];
-  const count = slides.length;
-  const activeIndex = count > 0 ? index % count : 0;
-  const half = Math.floor(count / 2);
+  const activeIndex = count > 0 ? mod(index, count) : 0;
+  const visibleContentIndex = count > 0 ? mod(contentIndex, count) : 0;
 
-  const go = useCallback(
-    (direction: 1 | -1) => {
-      setIndex((current) => mod(current + direction, count));
+  const inputRef = useRef<HTMLDivElement>(null);
+  const indexRef = useRef(0);
+  const lockedRef = useRef(false);
+
+  const pointerStartRef = useRef<{
+    x: number;
+    y: number;
+  } | null>(null);
+
+  const wheelGestureRef = useRef({
+    offset: 0,
+    consumed: false,
+  });
+
+  const wheelIdleTimerRef = useRef<number | undefined>(undefined);
+  const unlockTimerRef = useRef<number | undefined>(undefined);
+
+  const startTransition = useCallback(
+    (nextDirection: Direction) => {
+      if (count < 2 || lockedRef.current) {
+        return;
+      }
+
+      const currentIndex = mod(indexRef.current, count);
+      const nextIndex = mod(currentIndex + nextDirection, count);
+
+      lockedRef.current = true;
+      indexRef.current = nextIndex;
+
+      setOutgoingIndex(currentIndex);
+      setDirection(nextDirection);
+      setContentVisible(false);
+      setPhase("prepare");
+      setIndex(nextIndex);
     },
     [count],
   );
 
-  const { ref, dragOffset, dragging, handlers } = useSwipe<HTMLDivElement>({
-    enabled: count > 1,
-    onSwipe: go,
-  });
-
-  const autoplayPaused = paused || dragging;
+  useEffect(() => {
+    indexRef.current = activeIndex;
+  }, [activeIndex]);
 
   useEffect(() => {
-    if (count < 2 || autoplayPaused) {
+    if (phase !== "prepare") {
       return;
     }
+
+    const nextSlide = slides[activeIndex];
+
+    if (!nextSlide) {
+      return;
+    }
+
+    const image = new Image();
+
+    let frame = 0;
+    let started = false;
+
+    const startAnimation = () => {
+      if (started) {
+        return;
+      }
+
+      started = true;
+
+      frame = window.requestAnimationFrame(() => {
+        setPhase("running");
+      });
+    };
+
+    image.onload = startAnimation;
+    image.onerror = startAnimation;
+
+    const imageUrl = getBackdropUrl(
+      nextSlide.backdropPath,
+      BACKDROP_SIZES.hero,
+    );
+
+    if (!imageUrl) {
+      startAnimation();
+      return;
+    }
+
+    image.src = imageUrl;
+
+    if (image.complete) {
+      startAnimation();
+    }
+
+    return () => {
+      window.cancelAnimationFrame(frame);
+      image.onload = null;
+      image.onerror = null;
+    };
+  }, [phase, activeIndex, slides]);
+
+  useEffect(() => {
+    if (phase !== "running") {
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      setOutgoingIndex(null);
+      setContentIndex(indexRef.current);
+      setContentVisible(true);
+      setPhase("idle");
+
+      wheelGestureRef.current = {
+        offset: 0,
+        consumed: false,
+      };
+
+      window.clearTimeout(wheelIdleTimerRef.current);
+      window.clearTimeout(unlockTimerRef.current);
+
+      unlockTimerRef.current = window.setTimeout(() => {
+        lockedRef.current = false;
+        wheelGestureRef.current = {
+          offset: 0,
+          consumed: false,
+        };
+      }, CONTENT_ANIMATION_MS);
+    }, IMAGE_ANIMATION_MS);
+
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [phase]);
+
+  useEffect(() => {
+    const element = inputRef.current;
+
+    if (!element || count < 2) {
+      return;
+    }
+
+    const resetWheelGesture = () => {
+      wheelGestureRef.current = {
+        offset: 0,
+        consumed: false,
+      };
+    };
+
+    const handleWheel = (event: WheelEvent) => {
+      const deltaX =
+        event.shiftKey && event.deltaX === 0 ? event.deltaY : event.deltaX;
+
+      const isHorizontal =
+        Math.abs(deltaX) > Math.abs(event.deltaY) ||
+        (event.shiftKey && deltaX !== 0);
+
+      if (!isHorizontal) {
+        return;
+      }
+
+      event.preventDefault();
+
+      window.clearTimeout(wheelIdleTimerRef.current);
+
+      wheelIdleTimerRef.current = window.setTimeout(
+        resetWheelGesture,
+        WHEEL_IDLE_MS,
+      );
+
+      const gesture = wheelGestureRef.current;
+
+      if (lockedRef.current) {
+        gesture.consumed = true;
+        return;
+      }
+
+      if (gesture.consumed) {
+        return;
+      }
+
+      gesture.offset += deltaX;
+
+      if (Math.abs(gesture.offset) < WHEEL_THRESHOLD) {
+        return;
+      }
+
+      gesture.consumed = true;
+
+      startTransition(gesture.offset > 0 ? 1 : -1);
+    };
+
+    element.addEventListener("wheel", handleWheel, {
+      passive: false,
+    });
+
+    return () => {
+      element.removeEventListener("wheel", handleWheel);
+      window.clearTimeout(wheelIdleTimerRef.current);
+    };
+  }, [count, startTransition]);
+
+  useEffect(() => {
+    if (count < 2 || paused || phase !== "idle") {
+      return;
+    }
+
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       return;
     }
 
-    const timer = window.setInterval(() => go(1), HERO_AUTOPLAY_MS);
-    return () => window.clearInterval(timer);
-  }, [count, autoplayPaused, activeIndex, go]);
+    const timer = window.setInterval(() => {
+      startTransition(1);
+    }, HERO_AUTOPLAY_MS);
+
+    return () => {
+      window.clearInterval(timer);
+    };
+  }, [count, paused, phase, activeIndex, startTransition]);
+
+  const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    if (
+      lockedRef.current ||
+      (event.pointerType === "mouse" && event.button !== 0)
+    ) {
+      pointerStartRef.current = null;
+      return;
+    }
+
+    pointerStartRef.current = {
+      x: event.clientX,
+      y: event.clientY,
+    };
+  };
+
+  const handlePointerUp = (event: PointerEvent<HTMLDivElement>) => {
+    const start = pointerStartRef.current;
+    pointerStartRef.current = null;
+
+    if (!start || lockedRef.current) {
+      return;
+    }
+
+    const deltaX = event.clientX - start.x;
+    const deltaY = event.clientY - start.y;
+
+    if (
+      Math.abs(deltaX) < POINTER_THRESHOLD ||
+      Math.abs(deltaX) <= Math.abs(deltaY)
+    ) {
+      return;
+    }
+
+    startTransition(deltaX < 0 ? 1 : -1);
+  };
+
+  const handlePointerCancel = () => {
+    pointerStartRef.current = null;
+  };
+
+  useEffect(() => {
+    return () => {
+      window.clearTimeout(wheelIdleTimerRef.current);
+      window.clearTimeout(unlockTimerRef.current);
+    };
+  }, []);
 
   if (isPending) {
     return (
@@ -134,6 +314,35 @@ export function HeroSlider() {
     return null;
   }
 
+  const activeSlide = slides[activeIndex];
+  const contentSlide = slides[visibleContentIndex];
+
+  const outgoingSlide = outgoingIndex === null ? null : slides[outgoingIndex];
+
+  const activeBackdrop = getBackdropUrl(
+    activeSlide.backdropPath,
+    BACKDROP_SIZES.hero,
+  );
+
+  const outgoingBackdrop = outgoingSlide
+    ? getBackdropUrl(outgoingSlide.backdropPath, BACKDROP_SIZES.hero)
+    : null;
+
+  const contentMeta = [
+    contentSlide.year,
+    ...contentSlide.genres.slice(0, 3).map((genre) => genre.name),
+  ]
+    .filter((item) => item !== null)
+    .join(" · ");
+
+  const incomingTransform =
+    direction === 1 ? "translateX(22%)" : "translateX(-22%)";
+
+  const outgoingTransform =
+    direction === 1 ? "translateX(-22%)" : "translateX(22%)";
+
+  const animationRunning = phase === "running";
+
   return (
     <section
       aria-roledescription="carousel"
@@ -145,35 +354,101 @@ export function HeroSlider() {
       onBlur={() => setPaused(false)}
       onKeyDown={(event) => {
         if (event.key === "ArrowLeft") {
-          go(-1);
+          event.preventDefault();
+          startTransition(-1);
         } else if (event.key === "ArrowRight") {
-          go(1);
+          event.preventDefault();
+          startTransition(1);
         }
       }}
     >
       <div
-        ref={ref}
-        {...handlers}
-        aria-live={paused ? "polite" : "off"}
+        ref={inputRef}
+        onPointerDown={handlePointerDown}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerCancel}
         className={`relative ${HERO_HEIGHT} touch-pan-y select-none ${
           count > 1 ? "cursor-grab active:cursor-grabbing" : ""
         }`}
       >
-        {slides.map((slide, i) => (
-          <HeroSlideView
-            key={slide.movieId}
-            slide={slide}
-            offset={mod(i - activeIndex + half, count) - half}
-            dragOffset={dragOffset}
-            dragging={dragging}
-          />
-        ))}
+        <div className="absolute inset-0 overflow-hidden bg-neutral-950">
+          {outgoingBackdrop && phase !== "idle" && (
+            <img
+              key={`outgoing-${outgoingSlide?.movieId}`}
+              src={outgoingBackdrop}
+              alt=""
+              draggable={false}
+              style={{
+                transform: animationRunning
+                  ? outgoingTransform
+                  : "translateX(0)",
+                opacity: 1,
+              }}
+              className="absolute inset-0 size-full object-cover transition-[transform,opacity] duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:duration-0"
+            />
+          )}
+
+          {activeBackdrop && (
+            <img
+              key={`incoming-${activeSlide.movieId}`}
+              src={activeBackdrop}
+              alt=""
+              draggable={false}
+              decoding="async"
+              fetchPriority="high"
+              style={{
+                transform:
+                  animationRunning || phase === "idle"
+                    ? "translateX(0)"
+                    : incomingTransform,
+                opacity: animationRunning || phase === "idle" ? 1 : 0,
+              }}
+              className="absolute inset-0 size-full object-cover transition-[transform,opacity] duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:duration-0"
+            />
+          )}
+
+          <div className="absolute inset-0 bg-linear-to-t from-neutral-950 via-neutral-950/25 to-transparent" />
+          <div className="absolute inset-0 bg-linear-to-r from-neutral-950/70 via-transparent to-transparent" />
+        </div>
+
+        <Container className="absolute inset-x-0 bottom-0 z-10 pb-14 sm:pb-16">
+          <div
+            aria-hidden={!contentVisible}
+            inert={!contentVisible}
+            className={`max-w-xl transition-opacity duration-300 ease-out motion-reduce:duration-0 ${
+              contentVisible ? "opacity-100" : "pointer-events-none opacity-0"
+            }`}
+          >
+            {contentMeta && (
+              <p className="text-sm font-medium text-neutral-300">
+                {contentMeta}
+              </p>
+            )}
+
+            <h2 className="mt-2 line-clamp-2 text-4xl font-bold tracking-tight sm:text-6xl">
+              {contentSlide.title}
+            </h2>
+
+            <p className="mt-3 line-clamp-2 text-base text-neutral-300">
+              {contentSlide.overview}
+            </p>
+
+            <Link
+              to={`/movie/${encodeURIComponent(contentSlide.movieId)}`}
+              draggable={false}
+              tabIndex={contentVisible ? 0 : -1}
+              className="mt-6 inline-block rounded-lg bg-white px-8 py-3 font-semibold text-black transition-colors hover:bg-neutral-200"
+            >
+              Смотреть
+            </Link>
+          </div>
+        </Container>
       </div>
 
       {count > 1 && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-4 flex justify-center gap-2"
+          className="pointer-events-none absolute inset-x-0 bottom-4 z-20 flex justify-center gap-2"
         >
           {slides.map((slide, i) => (
             <span
