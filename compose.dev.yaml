@@ -11,13 +11,22 @@ services:
   web-app:
     build:
       context: ./web_app
-      dockerfile: Dockerfile
-      args:
-        VITE_API_BASE_URL: /api
-        VITE_TMDB_IMAGE_BASE_URL: /tmdb
+      dockerfile: Dockerfile.dev
     image: ${WEB_IMAGE:-movieland-web:dev}
-    ports:
-      - "3000:80"
+    environment:
+      DEV_API_PROXY_TARGET: "http://server:8000"
+      VITE_API_BASE_URL: "/api"
+      VITE_TMDB_IMAGE_BASE_URL: "/tmdb"
+    volumes:
+      - ./web_app:/app
+      - /app/node_modules
+    ports: [ "3000:5173" ]
+    develop:
+      watch:
+        - action: rebuild
+          path: package.json
+        - action: rebuild
+          path: package-lock.json
 
   server:
     <<: *server-dev
