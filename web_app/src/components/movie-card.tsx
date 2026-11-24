@@ -1,6 +1,8 @@
 import { Link } from "react-router";
 
 import { POSTER_SIZES } from "../config";
+import { CARD_RADIUS_CLASS } from "../lib/grid";
+
 import { getPosterUrl } from "../lib/poster";
 import { PosterImage } from "./poster-image";
 import type { MovieCard as MovieCardData } from "../types/movie";
@@ -18,7 +20,9 @@ export function MovieCard({ movie, rank }: MovieCardProps) {
       to={`/movie/${encodeURIComponent(movie.movieId)}`}
       className="group relative block"
     >
-      <div className="relative aspect-2/3 overflow-hidden rounded-lg bg-neutral-800">
+      <div
+        className={`relative aspect-2/3 overflow-hidden bg-neutral-800 ${CARD_RADIUS_CLASS}`}
+      >
         <PosterImage
           src={posterUrl}
           fallback={

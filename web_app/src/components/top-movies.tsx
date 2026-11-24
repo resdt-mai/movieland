@@ -1,6 +1,7 @@
 import { useRef } from "react";
 
 import { TOP_MOVIES_COUNT } from "../config";
+import { CARD_RADIUS_CLASS } from "../lib/grid";
 import { useTopMovies } from "../hooks/use-top-movies";
 import { ArrowButton } from "./arrow-button";
 import { Container } from "./container";
@@ -52,7 +53,9 @@ export function TopMovies() {
           <ul className={LIST_CLASS} aria-busy="true">
             {Array.from({ length: TOP_MOVIES_COUNT }, (_, index) => (
               <li key={index} className={ITEM_CLASS}>
-                <div className="aspect-2/3 animate-pulse rounded-lg bg-neutral-800" />
+                <div
+                  className={`aspect-2/3 animate-pulse bg-neutral-800 ${CARD_RADIUS_CLASS}`}
+                />
               </li>
             ))}
           </ul>

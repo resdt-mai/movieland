@@ -1,17 +1,17 @@
-import { useGenres } from "../hooks/use-genres";
-import { MOVIE_GRID_CLASS } from "../lib/grid";
+import { CARD_RADIUS_CLASS, GENRE_GRID_CLASS } from "../lib/grid";
 import { GenreCard } from "./genre-card";
+import { useGenres } from "../hooks/use-genres";
 
 export function GenreGrid() {
   const { data, isPending, isError, refetch } = useGenres();
 
   if (isPending) {
     return (
-      <ul className={MOVIE_GRID_CLASS} aria-busy="true">
+      <ul className={GENRE_GRID_CLASS} aria-busy="true">
         {Array.from({ length: 12 }, (_, index) => (
           <li
             key={index}
-            className="aspect-2/3 animate-pulse rounded-lg bg-neutral-800"
+            className={`aspect-2/3 animate-pulse bg-neutral-800 ${CARD_RADIUS_CLASS}`}
           />
         ))}
       </ul>
@@ -42,7 +42,7 @@ export function GenreGrid() {
       <h2 id="genres-title" className="mb-4 text-2xl font-bold">
         Жанры
       </h2>
-      <ul className={MOVIE_GRID_CLASS}>
+      <ul className={GENRE_GRID_CLASS}>
         {data.map((genre, index) => (
           <li key={genre.id}>
             <GenreCard genre={genre} index={index} />

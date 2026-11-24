@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { Navigate, useSearchParams } from "react-router";
 
 import { PAGE_SIZE } from "../config";
+import { CARD_RADIUS_CLASS } from "../lib/grid";
 import { useMovieCards } from "../hooks/use-movie-cards";
 import { MovieCard } from "./movie-card";
 import { Pagination } from "./pagination";
@@ -37,7 +38,7 @@ export function PagedCatalog({ basePath, genreId }: PagedCatalogProps) {
         {Array.from({ length: PAGE_SIZE }, (_, index) => (
           <div
             key={index}
-            className="aspect-2/3 animate-pulse rounded-lg bg-neutral-800"
+            className={`aspect-2/3 animate-pulse bg-neutral-800 ${CARD_RADIUS_CLASS}`}
           />
         ))}
       </div>
