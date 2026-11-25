@@ -46,7 +46,6 @@ class SqlAlchemyVideoSourceRepository(IVideoSourceRepository):
                 set_={
                     "movie_id": excluded.movie_id,
                     "imdb_id": excluded.imdb_id,
-                    "kp_id": excluded.kp_id,
                     "translation_title": excluded.translation_title,
                     "iframe_url": excluded.iframe_url,
                     "is_active": excluded.is_active,
@@ -56,7 +55,6 @@ class SqlAlchemyVideoSourceRepository(IVideoSourceRepository):
                 where=or_(
                     VideoSourcesTable.movie_id.is_distinct_from(excluded.movie_id),
                     VideoSourcesTable.imdb_id.is_distinct_from(excluded.imdb_id),
-                    VideoSourcesTable.kp_id.is_distinct_from(excluded.kp_id),
                     VideoSourcesTable.translation_title.is_distinct_from(
                         excluded.translation_title
                     ),

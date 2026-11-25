@@ -7,7 +7,6 @@ from sqlalchemy import (
     UUID,
     BigInteger,
     Boolean,
-    CheckConstraint,
     Date,
     DateTime,
     ForeignKey,
@@ -96,12 +95,6 @@ class TitleGenresTable(Base):
 
 class VideoSourcesTable(Base):
     __tablename__ = "movie_sources"
-    __table_args__ = (
-        CheckConstraint(
-            "(imdb_id IS NOT NULL OR kp_id IS NOT NULL)",
-            name="check_imdb_or_kp_id",
-        ),
-    )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID, primary_key=True)
     provider_movie_id: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
@@ -111,11 +104,9 @@ class VideoSourcesTable(Base):
         index=True,
     )
 
-    imdb_id: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
-    kp_id: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
-
+    imdb_id: Mapped[str] = mapped_column(Text, nullable=False)
     translation_title: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
-    iframe_url: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    iframe_url: Mapped[str] = mapped_column(Text, nullable=False)
 
     is_active: Mapped[bool] = mapped_column(
         Boolean,

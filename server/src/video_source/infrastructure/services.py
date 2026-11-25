@@ -5,11 +5,11 @@ from typing import Any, Optional
 
 from httpx import URL, AsyncClient, TransportError
 
-from shared.domain.value_objects import ExternalVideoSourceId, IMDBId, KinoPoiskId
+from shared.domain.value_objects import ExternalVideoSourceId, IMDBId
 from video_source.application.dto import ExternalVideoSourceDto
 from video_source.application.errors import ProviderError
 from video_source.application.services import IVideoSourceProvider
-from video_source.domain.value_objects import TitleKey, VideoSourceData
+from video_source.domain.value_objects import VideoSourceData
 
 logger = logging.getLogger(__name__)
 
@@ -183,8 +183,9 @@ class HTTPKodikProvider(IVideoSourceProvider):
             return None
 
         imdb = raw.get("imdb_id", "").strip()
-        kp = raw.get("kinopoisk_id", "").strip()
-        if not imdb and not kp:
+        iframe_url = raw.get("link", "").strip()
+
+        if not imdb or not iframe_url:
             return None
 
         translation = raw.get("translation")
@@ -196,11 +197,8 @@ class HTTPKodikProvider(IVideoSourceProvider):
         return ExternalVideoSourceDto(
             external_id=ExternalVideoSourceId(str(provider_id)),
             data=VideoSourceData(
-                title_key=TitleKey(
-                    imdb_id=IMDBId(imdb) if imdb else None,
-                    kp_id=KinoPoiskId(kp) if kp else None,
-                ),
+                imdb_id=IMDBId(imdb),
                 translation_title=translation_title,
-                iframe_url=raw.get("link", "").strip() or None,
+                iframe_url=iframe_url,
             ),
         )

@@ -2,7 +2,6 @@ from typing import Callable
 
 from shared.application.unit_of_work import CinemaUnitOfWork
 from video_source.domain.entities import VideoSource
-from video_source.domain.value_objects import VideoSourceData
 
 from .commands import UpdateVideoSourcesCommand
 from .errors import PartialContentError
@@ -41,11 +40,7 @@ class UpdateVideoSourcesHandler:
                 if fetched_source.external_id not in source_map:
                     source = VideoSource.create(
                         external_id=fetched_source.external_id,
-                        data=VideoSourceData(
-                            title_key=fetched_source.data.title_key,
-                            translation_title=fetched_source.data.translation_title,
-                            iframe_url=fetched_source.data.iframe_url,
-                        ),
+                        data=fetched_source.data,
                     )
                     source_map[fetched_source.external_id] = source
                 else:

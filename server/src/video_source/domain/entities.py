@@ -32,7 +32,7 @@ class VideoSource:
         return self.is_found and bool(self.data.iframe_url)
 
     def update_data(self, new_data: VideoSourceData) -> None:
-        if new_data.title_key.imdb_id != self.data.title_key.imdb_id:
+        if new_data.imdb_id != self.data.imdb_id:
             self.title_id = None
             self.mapping_attempted_at = None
 
@@ -53,9 +53,6 @@ class VideoSource:
         self.mapping_attempted_at = attempted_at
 
     def needs_mapping(self, now: datetime, retry_after: timedelta) -> bool:
-        if self.data.title_key.imdb_id is None:
-            return False
-
         attempted_at = self.mapping_attempted_at
         compared_to = now - retry_after
         return not attempted_at or attempted_at <= compared_to
