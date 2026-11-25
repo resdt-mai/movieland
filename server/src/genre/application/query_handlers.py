@@ -17,9 +17,11 @@ from .queries import ActiveGenresQuery
 class ActiveGenresHandler:
 
     def __init__(self, session_factory: Callable[[], AsyncSession]) -> None:
-        self._session = session_factory()
+        self._session_factory = session_factory
 
     async def execute(self, query: ActiveGenresQuery) -> list[GenreDto]:
+        session = self._session_factory()
+
         has_watchable_movie = (
             exists()
             .where(
@@ -35,7 +37,7 @@ class ActiveGenresHandler:
             .where(has_watchable_movie)
             .order_by(GenresTable.name)
         )
-        result = await self._session.execute(stmt)
+        result = await session.execute(stmt)
 
         return [
             GenreDto(id=GenreId(str(genre_id)), name=name)

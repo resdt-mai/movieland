@@ -77,15 +77,17 @@ async def _get_genres_by_title(
 class TitleCardsHandler:
 
     def __init__(self, session_factory: Callable[[], AsyncSession]) -> None:
-        self._session = session_factory()
+        self._session_factory = session_factory
 
     async def execute(self, query: TitleCardsQuery) -> TitleCardsPaginationResultDto:
+        session = self._session_factory()
+
         conditions: list[ColumnElement[bool]] = [_has_active_source()]
         if query.genre_id is not None:
             conditions.append(_has_genre(UUID(query.genre_id.value)))
 
         count_stmt = select(func.count()).select_from(TitlesTable).where(*conditions)
-        total = (await self._session.execute(count_stmt)).scalar_one()
+        total = (await session.execute(count_stmt)).scalar_one()
 
         stmt = (
             select(
@@ -99,10 +101,10 @@ class TitleCardsHandler:
             .limit(query.page_size)
             .offset((query.page - 1) * query.page_size)
         )
-        movie_rows = (await self._session.execute(stmt)).all()
+        movie_rows = (await session.execute(stmt)).all()
 
         movie_ids = [movie_id for movie_id, *_ in movie_rows]
-        genres_by_movie = await _get_genres_by_title(self._session, movie_ids)
+        genres_by_movie = await _get_genres_by_title(session, movie_ids)
 
         items = [
             TitleCardDto(
@@ -121,9 +123,11 @@ class TitleCardsHandler:
 class HeroesHandler:
 
     def __init__(self, session_factory: Callable[[], AsyncSession]) -> None:
-        self._session = session_factory()
+        self._session_factory = session_factory
 
     async def execute(self, query: HeroQuery) -> list[HeroSlideDto]:
+        session = self._session_factory()
+
         stmt = (
             select(
                 TitlesTable.id,
@@ -143,10 +147,10 @@ class HeroesHandler:
             .limit(query.count)
         )
 
-        movie_rows = (await self._session.execute(stmt)).all()
+        movie_rows = (await session.execute(stmt)).all()
 
         movie_ids = [movie_id for movie_id, *_ in movie_rows]
-        genres_by_movie = await _get_genres_by_title(self._session, movie_ids)
+        genres_by_movie = await _get_genres_by_title(session, movie_ids)
 
         return [
             HeroSlideDto(
@@ -165,9 +169,11 @@ class HeroesHandler:
 class TopNHandler:
 
     def __init__(self, session_factory: Callable[[], AsyncSession]) -> None:
-        self._session = session_factory()
+        self._session_factory = session_factory
 
     async def execute(self, query: TopNQuery) -> list[TitleCardDto]:
+        session = self._session_factory()
+
         stmt = (
             select(
                 TitlesTable.id,
@@ -180,10 +186,10 @@ class TopNHandler:
             .limit(query.n)
         )
 
-        movie_rows = (await self._session.execute(stmt)).all()
+        movie_rows = (await session.execute(stmt)).all()
 
         movie_ids = [movie_id for movie_id, *_ in movie_rows]
-        genres_by_movie = await _get_genres_by_title(self._session, movie_ids)
+        genres_by_movie = await _get_genres_by_title(session, movie_ids)
 
         return [
             TitleCardDto(
@@ -200,9 +206,11 @@ class TopNHandler:
 class TitleHandler:
 
     def __init__(self, session_factory: Callable[[], AsyncSession]) -> None:
-        self._session = session_factory()
+        self._session_factory = session_factory
 
     async def execute(self, query: TitleQuery) -> Optional[TitleDetailsDto]:
+        session = self._session_factory()
+
         movie_stmt = select(
             TitlesTable.id,
             TitlesTable.title,
@@ -226,13 +234,13 @@ class TitleHandler:
             ),
         )
 
-        row = (await self._session.execute(movie_stmt)).one_or_none()
+        row = (await session.execute(movie_stmt)).one_or_none()
 
         if row is None:
             return None
 
         movie_id = row.id
-        genres_by_movie = await _get_genres_by_title(self._session, [movie_id])
+        genres_by_movie = await _get_genres_by_title(session, [movie_id])
 
         players_stmt = select(
             VideoSourcesTable.translation_title,
@@ -243,7 +251,7 @@ class TitleHandler:
             VideoSourcesTable.iframe_url.is_not(None),
         )
 
-        player_rows = (await self._session.execute(players_stmt)).all()
+        player_rows = (await session.execute(players_stmt)).all()
 
         return TitleDetailsDto(
             title_id=TitleId(str(row.id)),
@@ -274,9 +282,11 @@ class TitleHandler:
 class SearchHandler:
 
     def __init__(self, session_factory: Callable[[], AsyncSession]) -> None:
-        self._session = session_factory()
+        self._session_factory = session_factory
 
     async def execute(self, query: SearchQuery) -> list[TitleCardDto]:
+        session = self._session_factory()
+
         request = query.request
         pattern = f"%{_escape_like(request)}%"
 
@@ -307,10 +317,10 @@ class SearchHandler:
             )
             .limit(query.response_size)
         )
-        movie_rows = (await self._session.execute(stmt)).all()
+        movie_rows = (await session.execute(stmt)).all()
 
         movie_ids = [movie_id for movie_id, *_ in movie_rows]
-        genres_by_movie = await _get_genres_by_title(self._session, movie_ids)
+        genres_by_movie = await _get_genres_by_title(session, movie_ids)
 
         return [
             TitleCardDto(
