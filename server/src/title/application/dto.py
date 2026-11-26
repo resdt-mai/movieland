@@ -22,6 +22,7 @@ class GenreSourceDto:
 class FetchResultDto:
     imdb_id: IMDBId
     status: FetchStatusDto
+    tmdb_id: Optional[int] = None
     title_details: Optional[TitleDetails] = None
     genres: Optional[list[GenreSourceDto]] = None
     error: Optional[str] = None

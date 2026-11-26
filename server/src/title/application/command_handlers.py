@@ -7,6 +7,7 @@ from genre.domain.entities import Genre
 from shared.application.unit_of_work import CinemaUnitOfWork
 from shared.domain.value_objects import GenreId, GenreSourceId, IMDBId
 from title.domain.entities import Title
+from title.domain.value_objects import TitleType
 from video_source.domain.entities import VideoSource
 
 from .commands import FetchTitlesCommand
@@ -86,26 +87,42 @@ class FetchTitlesHandler:
 
             successes = [r for r in results if r.status == FetchStatusDto.SUCCESS]
             for result in successes:
-                if not result.title_details:
+                if not result.title_details or result.tmdb_id is None:
                     raise InvalidTMDBResponseFormatError
 
-                genre_ids: list[GenreId] = []
-                for source in result.genres or []:
-                    genre = self._get_genre(source=source, existing_map=genre_map)
-                    genre_map[genre.source_id] = genre
-                    updated_genres[genre.id] = genre
-                    genre_ids.append(genre.id)
+            existing_titles = await uow.title.get_many_by_tmdb_ids(
+                (r.title_details.title_type, r.tmdb_id) for r in successes
+            )
+            title_by_tmdb: dict[tuple[TitleType, int], Title] = {
+                (t.details.title_type, t.tmdb_id): t for t in existing_titles
+            }
 
-                title = Title.create(
-                    imdb_id=result.imdb_id,
-                    details=result.title_details,
-                    genre_ids=genre_ids,
-                    fetched_at=now,
-                )
-                new_titles.append(title)
+            for result in successes:
+                if not result.title_details or result.tmdb_id is None:
+                    raise InvalidTMDBResponseFormatError
 
-                matched_sources = sources.get(result.imdb_id, [])
-                for source in matched_sources:
+                key = (result.title_details.title_type, result.tmdb_id)
+                title = title_by_tmdb.get(key)
+
+                if title is None:
+                    genre_ids: list[GenreId] = []
+                    for source in result.genres or []:
+                        genre = self._get_genre(source=source, existing_map=genre_map)
+                        genre_map[genre.source_id] = genre
+                        updated_genres[genre.id] = genre
+                        genre_ids.append(genre.id)
+
+                    title = Title.create(
+                        imdb_id=result.imdb_id,
+                        tmdb_id=result.tmdb_id,
+                        details=result.title_details,
+                        genre_ids=genre_ids,
+                        fetched_at=now,
+                    )
+                    new_titles.append(title)
+                    title_by_tmdb[key] = title
+
+                for source in sources.get(result.imdb_id, []):
                     source.map_title(title_id=title.id, attempted_at=now)
                     updated_sources.append(source)
 

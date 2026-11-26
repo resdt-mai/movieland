@@ -2,34 +2,30 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Optional, Self
 
-from shared.domain.value_objects import ExternalVideoSourceId, TitleId, VideoSourceId
+from shared.domain.value_objects import TitleId, VideoSourceId
 
-from .value_objects import VideoSourceData
+from .value_objects import VideoSourceData, VideoSourceKey
 
 
 @dataclass
 class VideoSource:
     id: VideoSourceId
-    external_id: ExternalVideoSourceId
+    key: VideoSourceKey
     title_id: Optional[TitleId]
     data: VideoSourceData
-    is_found: bool
+    is_active: bool
     mapping_attempted_at: Optional[datetime]
 
     @classmethod
-    def create(cls, external_id: ExternalVideoSourceId, data: VideoSourceData) -> Self:
+    def create(cls, key: VideoSourceKey, data: VideoSourceData) -> Self:
         return cls(
             id=VideoSourceId.new(),
-            external_id=external_id,
+            key=key,
             title_id=None,
             data=data,
-            is_found=True,
+            is_active=True,
             mapping_attempted_at=None,
         )
-
-    @property
-    def is_active(self) -> bool:
-        return self.is_found and bool(self.data.iframe_url)
 
     def update_data(self, new_data: VideoSourceData) -> None:
         if new_data.imdb_id != self.data.imdb_id:
@@ -38,11 +34,8 @@ class VideoSource:
 
         self.data = new_data
 
-    def mark_found(self) -> None:
-        self.is_found = True
-
-    def mark_not_found(self) -> None:
-        self.is_found = False
+    def activate(self) -> None:
+        self.is_active = True
 
     def map_title(self, title_id: TitleId, attempted_at: datetime) -> None:
         self.title_id = title_id

@@ -9,7 +9,7 @@ from shared.domain.value_objects import ExternalVideoSourceId, IMDBId
 from video_source.application.dto import ExternalVideoSourceDto
 from video_source.application.errors import ProviderError
 from video_source.application.services import IVideoSourceProvider
-from video_source.domain.value_objects import VideoSourceData
+from video_source.domain.value_objects import VideoSourceData, VideoSourceKey
 
 logger = logging.getLogger(__name__)
 
@@ -41,14 +41,20 @@ class HTTPKodikProvider(IVideoSourceProvider):
         self._max_pages = max_pages
 
     async def fetch(self) -> list[ExternalVideoSourceDto]:
-        sources: dict[ExternalVideoSourceId, ExternalVideoSourceDto] = {}
+        sources: dict[VideoSourceKey, ExternalVideoSourceDto] = {}
+        loaded_ids: set[ExternalVideoSourceId] = set()
         skipped = 0
         total: Optional[int] = None
         page_no = 0
         started = time.monotonic()
+        invalid_entries = 0
+        duplicates = 0
 
-        page_url: Optional[URL] = URL(self._sources_path).copy_set_param(
-            "limit", self._page_size
+        page_url: Optional[URL] = (
+            URL(self._sources_path)
+            .copy_set_param("limit", self._page_size)
+            .copy_set_param("with_seasons", True)
+            .copy_set_param("with_episodes", True)
         )
         seen_urls: set[str] = set()
 
@@ -71,18 +77,38 @@ class HTTPKodikProvider(IVideoSourceProvider):
 
             results = self._extract_results(payload)
             for raw in results:
-                source = self._parse_source(raw)
-                if source is None:
+                if not isinstance(raw, dict):
                     skipped += 1
-                else:
-                    sources[source.external_id] = source
+                    continue
+
+                try:
+                    if "seasons" in raw:
+                        episodes, invalid = self._parse_series(raw)
+                        invalid_entries += invalid
+                        if not episodes:
+                            skipped += 1
+                        parsed = episodes
+                    else:
+                        movie = self._parse_movie(raw)
+                        if movie is None:
+                            skipped += 1
+                        parsed = [movie] if movie else []
+                except ValueError:
+                    skipped += 1
+                    continue
+
+                for source in parsed:
+                    if source.key in sources:
+                        duplicates += 1
+                    sources[source.key] = source
+                    loaded_ids.add(source.key.external_id)
 
             logger.debug("Provider page %d: %d items", page_no, len(results))
             if page_no % _PROGRESS_EVERY_PAGES == 0:
                 logger.info(
                     "Provider progress: page %d, collected %d of %s (%.1fs)",
                     page_no,
-                    len(sources),
+                    len(loaded_ids),
                     total if total is not None else "?",
                     time.monotonic() - started,
                 )
@@ -107,9 +133,13 @@ class HTTPKodikProvider(IVideoSourceProvider):
             logger.warning(
                 "Provider: total=%d, received=%d (skipped=%d)",
                 total,
-                len(sources),
+                len(loaded_ids),
                 skipped,
             )
+        if invalid_entries:
+            logger.warning("Provider: invalid_entries=%d)", invalid_entries)
+        if duplicates:
+            logger.warning("Provider: duplicated=%d)", duplicates)
 
         return list(sources.values())
 
@@ -177,28 +207,88 @@ class HTTPKodikProvider(IVideoSourceProvider):
         return results
 
     @staticmethod
-    def _parse_source(raw: dict[str, Any]) -> Optional[ExternalVideoSourceDto]:
-        provider_id = raw.get("id")
-        if not provider_id:
-            return None
+    def _text(value: Any) -> str:
+        return value.strip() if isinstance(value, str) else ""
 
-        imdb = raw.get("imdb_id", "").strip()
-        iframe_url = raw.get("link", "").strip()
+    @staticmethod
+    def _number(value: Any) -> Optional[int]:
+        if isinstance(value, str) and value.isascii() and value.isdigit():
+            return int(value)
+        return None
 
-        if not imdb or not iframe_url:
-            return None
-
+    @staticmethod
+    def _translation_title(raw: dict[str, Any]) -> Optional[str]:
         translation = raw.get("translation")
-        if not translation:
-            translation_title = None
-        else:
-            translation_title = translation.get("title")
+        if not isinstance(translation, dict):
+            return None
+        title = translation.get("title")
+        return title if isinstance(title, str) else None
+
+    @classmethod
+    def _parse_movie(cls, raw: dict[str, Any]) -> Optional[ExternalVideoSourceDto]:
+        provider_id = raw.get("id")
+        imdb_id = cls._text(raw.get("imdb_id"))
+        iframe_url = cls._text(raw.get("link"))
+
+        if not provider_id or not imdb_id or not iframe_url:
+            return None
 
         return ExternalVideoSourceDto(
-            external_id=ExternalVideoSourceId(str(provider_id)),
+            key=VideoSourceKey(
+                external_id=ExternalVideoSourceId(str(provider_id)),
+                season_number=None,
+                episode_number=None,
+            ),
             data=VideoSourceData(
-                imdb_id=IMDBId(imdb),
-                translation_title=translation_title,
+                imdb_id=IMDBId(imdb_id),
+                translation_title=cls._translation_title(raw),
                 iframe_url=iframe_url,
             ),
         )
+
+    @classmethod
+    def _parse_series(
+        cls,
+        raw: dict[str, Any],
+    ) -> tuple[list[ExternalVideoSourceDto], int]:
+        provider_id = raw.get("id")
+        imdb_id = cls._text(raw.get("imdb_id"))
+        seasons = raw.get("seasons")
+
+        if not provider_id or not imdb_id or not isinstance(seasons, dict):
+            return [], 0
+
+        translation_title = cls._translation_title(raw)
+        episodes: list[ExternalVideoSourceDto] = []
+        invalid = 0
+
+        for raw_season, season in seasons.items():
+            season_number = cls._number(raw_season)
+            episode_map = season.get("episodes") if isinstance(season, dict) else None
+            if season_number is None or not isinstance(episode_map, dict):
+                invalid += 1
+                continue
+
+            for raw_episode, link in episode_map.items():
+                episode_number = cls._number(raw_episode)
+                iframe_url = cls._text(link)
+                if episode_number is None or not iframe_url:
+                    invalid += 1
+                    continue
+
+                episodes.append(
+                    ExternalVideoSourceDto(
+                        key=VideoSourceKey(
+                            external_id=ExternalVideoSourceId(str(provider_id)),
+                            season_number=season_number,
+                            episode_number=episode_number,
+                        ),
+                        data=VideoSourceData(
+                            imdb_id=IMDBId(imdb_id),
+                            translation_title=translation_title,
+                            iframe_url=iframe_url,
+                        ),
+                    )
+                )
+
+        return episodes, invalid

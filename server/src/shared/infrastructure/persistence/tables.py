@@ -7,12 +7,14 @@ from sqlalchemy import (
     UUID,
     BigInteger,
     Boolean,
+    CheckConstraint,
     Date,
     DateTime,
     ForeignKey,
     Index,
     Integer,
     Text,
+    UniqueConstraint,
     func,
 )
 from sqlalchemy.orm import Mapped, mapped_column
@@ -21,27 +23,34 @@ from .base import Base
 
 
 class TitlesTable(Base):
-    __tablename__ = "movies"
+    __tablename__ = "titles"
     __table_args__ = (
         Index(
-            "ix_movies_title_trgm",
-            "title",
+            "ix_titles_name_trgm",
+            "name",
             postgresql_using="gin",
-            postgresql_ops={"title": "gin_trgm_ops"},
+            postgresql_ops={"name": "gin_trgm_ops"},
         ),
         Index(
-            "ix_movies_original_title_trgm",
-            "original_title",
+            "ix_titles_original_name_trgm",
+            "original_name",
             postgresql_using="gin",
-            postgresql_ops={"original_title": "gin_trgm_ops"},
+            postgresql_ops={"original_name": "gin_trgm_ops"},
         ),
+        CheckConstraint(
+            "title_type IN ('MOVIE', 'TV_SERIES')", name="ck_titles_title_type"
+        ),
+        CheckConstraint("status IN ('RUNNING', 'COMPLETED')", name="ck_titles_status"),
+        UniqueConstraint("title_type", "tmdb_id", name="uq_titles_type_tmdb_id"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID, primary_key=True)
     imdb_id: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
+    tmdb_id: Mapped[int] = mapped_column(Integer, nullable=False, unique=False)
 
-    title: Mapped[str] = mapped_column(Text, nullable=False)
-    original_title: Mapped[str] = mapped_column(Text, nullable=False)
+    title_type: Mapped[str] = mapped_column(Text, nullable=False)
+    name: Mapped[str] = mapped_column(Text, nullable=False)
+    original_name: Mapped[str] = mapped_column(Text, nullable=False)
     overview: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     poster_path: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     backdrop_path: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
@@ -53,6 +62,7 @@ class TitlesTable(Base):
     )
     budget: Mapped[Optional[int]] = mapped_column(BigInteger, nullable=True)
     revenue: Mapped[Optional[int]] = mapped_column(BigInteger, nullable=True)
+    status: Mapped[str] = mapped_column(Text, nullable=False)
     popularity: Mapped[Optional[float]] = mapped_column(REAL, nullable=True)
     vote_average: Mapped[Optional[float]] = mapped_column(REAL, nullable=True)
     vote_count: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
@@ -80,10 +90,10 @@ class GenresTable(Base):
 
 
 class TitleGenresTable(Base):
-    __tablename__ = "movie_genres"
+    __tablename__ = "title_genres"
 
-    movie_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("movies.id", ondelete="CASCADE"),
+    title_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("titles.id", ondelete="CASCADE"),
         primary_key=True,
     )
     genre_id: Mapped[uuid.UUID] = mapped_column(
@@ -94,17 +104,36 @@ class TitleGenresTable(Base):
 
 
 class VideoSourcesTable(Base):
-    __tablename__ = "movie_sources"
+    __tablename__ = "video_sources"
+    __table_args__ = (
+        UniqueConstraint(
+            "external_id",
+            "season_number",
+            "episode_number",
+            name="uq_video_sources_key",
+            postgresql_nulls_not_distinct=True,
+        ),
+        CheckConstraint(
+            "(season_number IS NULL) = (episode_number IS NULL)",
+            name="ck_video_sources_position_pair",
+        ),
+        CheckConstraint(
+            "season_number >= 0 AND episode_number >= 0",
+            name="ck_video_sources_position_non_negative",
+        ),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID, primary_key=True)
-    provider_movie_id: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
-    movie_id: Mapped[Optional[uuid.UUID]] = mapped_column(
-        ForeignKey("movies.id", ondelete="RESTRICT"),
+    external_id: Mapped[str] = mapped_column(Text, nullable=False)
+    title_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+        ForeignKey("titles.id", ondelete="RESTRICT"),
         nullable=True,
         index=True,
     )
 
     imdb_id: Mapped[str] = mapped_column(Text, nullable=False)
+    season_number: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    episode_number: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     translation_title: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     iframe_url: Mapped[str] = mapped_column(Text, nullable=False)
 

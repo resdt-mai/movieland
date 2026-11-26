@@ -7,11 +7,15 @@ from shared.domain.value_objects import GenreId
 from shared.infrastructure.persistence.tables import (
     GenresTable,
     TitleGenresTable,
+    TitlesTable,
     VideoSourcesTable,
 )
+from title.domain.value_objects import TitleType
 
 from .dto import GenreDto
 from .queries import ActiveGenresQuery
+
+_MOVIE_TYPE = TitleType.MOVIE.value
 
 
 class ActiveGenresHandler:
@@ -20,26 +24,27 @@ class ActiveGenresHandler:
         self._session_factory = session_factory
 
     async def execute(self, query: ActiveGenresQuery) -> list[GenreDto]:
-        session = self._session_factory()
-
-        has_watchable_movie = (
-            exists()
-            .where(
-                TitleGenresTable.genre_id == GenresTable.id,
-                VideoSourcesTable.movie_id == TitleGenresTable.movie_id,
-                VideoSourcesTable.is_active.is_(True),
+        async with self._session_factory() as session:
+            has_watchable_movie = (
+                exists()
+                .where(
+                    TitleGenresTable.genre_id == GenresTable.id,
+                    TitlesTable.id == TitleGenresTable.title_id,
+                    TitlesTable.title_type == _MOVIE_TYPE,
+                    VideoSourcesTable.title_id == TitleGenresTable.title_id,
+                    VideoSourcesTable.is_active.is_(True),
+                )
+                .correlate(GenresTable)
             )
-            .correlate(GenresTable)
-        )
 
-        stmt = (
-            select(GenresTable.id, GenresTable.name)
-            .where(has_watchable_movie)
-            .order_by(GenresTable.name)
-        )
-        result = await session.execute(stmt)
+            stmt = (
+                select(GenresTable.id, GenresTable.name)
+                .where(has_watchable_movie)
+                .order_by(GenresTable.name)
+            )
+            result = await session.execute(stmt)
 
-        return [
-            GenreDto(id=GenreId(str(genre_id)), name=name)
-            for genre_id, name in result.all()
-        ]
+            return [
+                GenreDto(id=GenreId(str(genre_id)), name=name)
+                for genre_id, name in result.all()
+            ]

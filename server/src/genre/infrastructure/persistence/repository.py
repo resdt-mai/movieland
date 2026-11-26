@@ -1,4 +1,5 @@
 from collections.abc import Iterable
+from itertools import batched
 from typing import Iterable
 
 from sqlalchemy import select
@@ -8,7 +9,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from genre.domain.entities import Genre
 from genre.domain.repository import IGenreRepository
 from shared.infrastructure.persistence.tables import GenresTable
-from shared.infrastructure.utils import batched
 
 from .mappers import GenreMapper
 

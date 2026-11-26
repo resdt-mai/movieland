@@ -1,10 +1,22 @@
 from dataclasses import dataclass
 from datetime import date
+from enum import Enum
 from typing import Any, Optional
+
+
+class TitleType(Enum):
+    MOVIE = "MOVIE"
+    TV_SERIES = "TV_SERIES"
+
+
+class TitleStatus(Enum):
+    RUNNING = "RUNNING"
+    COMPLETED = "COMPLETED"
 
 
 @dataclass(frozen=True)
 class TitleDetails:
+    title_type: TitleType
     name: str
     original_name: str
     overview: Optional[str]
@@ -13,6 +25,7 @@ class TitleDetails:
     is_adult: bool
     budget: Optional[int]
     revenue: Optional[int]
+    title_status: TitleStatus
     popularity: Optional[float]
     vote_average: Optional[float]
     vote_count: Optional[int]

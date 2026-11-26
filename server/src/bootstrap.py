@@ -1,7 +1,8 @@
-from collections.abc import AsyncGenerator, Callable
+from collections.abc import AsyncGenerator
 from contextlib import AsyncExitStack, asynccontextmanager
 from dataclasses import dataclass
 from functools import partial
+from typing import Callable
 
 from httpx import AsyncClient, Limits, Timeout
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine

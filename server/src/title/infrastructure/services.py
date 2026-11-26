@@ -2,7 +2,6 @@ import asyncio
 import logging
 import time
 from asyncio import Semaphore
-from collections.abc import Iterable
 from datetime import date
 from typing import Any, Iterable, Optional
 
@@ -12,13 +11,23 @@ from httpx import AsyncClient, Response, TransportError
 from shared.domain.value_objects import GenreSourceId, IMDBId
 from title.application.dto import FetchResultDto, FetchStatusDto, GenreSourceDto
 from title.application.services import ITitleService
-from title.domain.value_objects import TitleDetails
+from title.domain.value_objects import TitleDetails, TitleStatus, TitleType
 
 from .errors import TMDBError
 
 logger = logging.getLogger(__name__)
 
 _RETRYABLE_STATUSES = frozenset({429, 500, 502, 503, 504})
+
+_DETAILS_PATHS = {
+    TitleType.MOVIE: "/movie",
+    TitleType.TV_SERIES: "/tv",
+}
+_COMPLETED_SERIES_STATUSES = frozenset({"Ended", "Canceled"})
+
+
+class _RequestFailedError(Exception):
+    pass
 
 
 class HTTPTMDBTitleService(ITitleService):
@@ -74,87 +83,72 @@ class HTTPTMDBTitleService(ITitleService):
         return results
 
     async def _fetch_one(self, imdb_id: IMDBId) -> FetchResultDto:
+        try:
+            found = await self._get_json(
+                imdb_id,
+                f"/find/{imdb_id.value}",
+                {"external_source": "imdb_id", "language": "ru-RU"},
+            )
+            target = self._extract_target(imdb_id, found)
+            if target is None:
+                return FetchResultDto(imdb_id=imdb_id, status=FetchStatusDto.NOT_FOUND)
+
+            title_type, tmdb_id = target
+            payload = await self._get_json(
+                imdb_id,
+                f"{_DETAILS_PATHS[title_type]}/{tmdb_id}",
+                {"language": "ru-RU"},
+            )
+        except _RequestFailedError as exc:
+            return FetchResultDto(
+                imdb_id=imdb_id,
+                status=FetchStatusDto.FAILED,
+                error=str(exc),
+            )
+
+        return self._parse_title(imdb_id, title_type, tmdb_id, payload)
+
+    async def _get_json(
+        self,
+        imdb_id: IMDBId,
+        path: str,
+        params: dict[str, str],
+    ) -> dict[str, Any]:
         for attempt in range(1, self._max_attempts + 1):
             try:
                 async with self._semaphore:
                     async with self._limiter:
-                        response = await self._client.get(
-                            f"/find/{imdb_id.value}",
-                            params={"external_source": "imdb_id", "language": "ru-RU"},
-                        )
-
-                if response.status_code in _RETRYABLE_STATUSES:
-                    if attempt < self._max_attempts:
-                        await self._retry(
-                            imdb_id,
-                            attempt,
-                            f"status {response.status_code}",
-                            response,
-                        )
-                        continue
-
-                    return FetchResultDto(
-                        imdb_id=imdb_id,
-                        status=FetchStatusDto.FAILED,
-                        error=f"TMDB returned {response.status_code}",
-                    )
-
-                if response.status_code >= 400:
-                    if response.status_code in (401, 403):
-                        raise TMDBError(
-                            f"TMDB authentication failed: " f"{response.status_code}"
-                        )
-
-                    return FetchResultDto(
-                        imdb_id=imdb_id,
-                        status=FetchStatusDto.FAILED,
-                        error=f"TMDB returned {response.status_code}",
-                    )
-
-                payload = response.json()
-
-                tmdb_id = self._extract_tmdb_id(imdb_id, payload)
-
-                if tmdb_id is None:
-                    return FetchResultDto(
-                        imdb_id=imdb_id,
-                        status=FetchStatusDto.NOT_FOUND,
-                    )
-
-                async with self._semaphore:
-                    async with self._limiter:
-                        details_response = await self._client.get(
-                            f"/movie/{tmdb_id}",
-                            params={"language": "ru-RU"},
-                        )
-
-                details_response.raise_for_status()
-                return self._parse_title(imdb_id, details_response.json())
-
+                        response = await self._client.get(path, params=params)
             except TransportError as exc:
                 if attempt == self._max_attempts:
                     logger.exception(
                         "TMDB connection failed for %s after %d attempts",
-                        imdb_id,
+                        imdb_id.value,
                         attempt,
                     )
-
-                    return FetchResultDto(
-                        imdb_id=imdb_id,
-                        status=FetchStatusDto.FAILED,
-                        error=str(exc),
-                    )
-
-                logger.warning(
-                    "TMDB connection failed (%s: %s), " "attempt %d/%d: %s",
-                    type(exc).__name__,
-                    exc,
-                    attempt,
-                    self._max_attempts,
-                    imdb_id,
-                )
-
+                    raise _RequestFailedError(str(exc)) from exc
                 await self._retry(imdb_id, attempt, f"{type(exc).__name__}: {exc}")
+                continue
+
+            status = response.status_code
+            if status in _RETRYABLE_STATUSES:
+                if attempt == self._max_attempts:
+                    raise _RequestFailedError(f"TMDB returned {status}")
+                await self._retry(imdb_id, attempt, f"status {status}", response)
+                continue
+
+            if status in (401, 403):
+                raise TMDBError(f"TMDB authentication failed: {status}")
+            if status >= 400:
+                raise _RequestFailedError(f"TMDB returned {status}")
+
+            try:
+                payload = response.json()
+            except ValueError as exc:
+                raise _RequestFailedError("TMDB returned invalid JSON") from exc
+            if not isinstance(payload, dict):
+                raise _RequestFailedError("TMDB returned unexpected payload")
+            return payload
 
         raise AssertionError("unreachable")
 
@@ -189,32 +183,49 @@ class HTTPTMDBTitleService(ITitleService):
         await asyncio.sleep(delay)
 
     @staticmethod
-    def _extract_tmdb_id(imdb_id: IMDBId, payload: dict[str, Any]) -> int | None:
-        titles = payload.get("movie_results")
+    def _extract_target(
+        imdb_id: IMDBId,
+        payload: dict[str, Any],
+    ) -> Optional[tuple[TitleType, int]]:
+        movies = payload.get("movie_results")
+        series = payload.get("tv_results")
 
-        if not isinstance(titles, list):
+        if not isinstance(movies, list) or not isinstance(series, list):
             raise TMDBError(
                 f"Unexpected TMDB response for {imdb_id.value}: "
-                "missing movie_results"
+                "missing movie_results or tv_results"
             )
 
-        if not titles:
+        if movies and series:
+            logger.warning(
+                "TMDB: %s matches both a movie and a series, skipping",
+                imdb_id.value,
+            )
             return None
 
-        return titles[0]["id"]
+        if movies:
+            return TitleType.MOVIE, movies[0]["id"]
+        if series:
+            return TitleType.TV_SERIES, series[0]["id"]
+        return None
 
-    @staticmethod
-    def _parse_title(imdb_id: IMDBId, payload: dict[str, Any]) -> FetchResultDto:
+    @classmethod
+    def _parse_title(
+        cls,
+        imdb_id: IMDBId,
+        title_type: TitleType,
+        tmdb_id: int,
+        payload: dict[str, Any],
+    ) -> FetchResultDto:
+        is_movie = title_type is TitleType.MOVIE
         try:
-            release_date = payload.get("release_date", "").strip()
-            try:
-                release_date = date.fromisoformat(release_date)
-            except Exception:
-                release_date = None
-
             title_details = TitleDetails(
-                name=payload["title"],
-                original_name=payload["original_title"],
+                title_type=title_type,
+                title_status=cls._status(title_type, payload.get("status")),
+                name=payload["title" if is_movie else "name"],
+                original_name=payload[
+                    "original_title" if is_movie else "original_name"
+                ],
                 overview=payload.get("overview"),
                 poster_path=payload.get("poster_path"),
                 backdrop_path=payload.get("backdrop_path"),
@@ -224,25 +235,60 @@ class HTTPTMDBTitleService(ITitleService):
                 popularity=payload.get("popularity"),
                 vote_average=payload.get("vote_average"),
                 vote_count=payload.get("vote_count"),
-                release_date=release_date,
-                runtime=payload.get("runtime") or None,
+                release_date=cls._parse_date(
+                    payload.get("release_date" if is_movie else "first_air_date")
+                ),
+                runtime=cls._runtime(is_movie, payload),
             )
 
-            genres: Optional[list[GenreSourceDto]] = []
-            for genre_data in payload.get("genres", []):
-                genre = GenreSourceDto(
+            genres: Optional[list[GenreSourceDto]] = [
+                GenreSourceDto(
                     id=GenreSourceId(str(genre_data["id"])),
                     name=genre_data["name"],
                 )
-                genres.append(genre)
-            genres = genres or None
-
-        except (KeyError, TypeError) as exc:
-            raise TMDBError(f"Invalid title data returned for {imdb_id.value}") from exc
+                for genre_data in payload.get("genres", [])
+            ] or None
+        except (KeyError, TypeError, ValueError) as exc:
+            logger.warning("TMDB: invalid title data for %s: %s", imdb_id.value, exc)
+            return FetchResultDto(
+                imdb_id=imdb_id,
+                status=FetchStatusDto.FAILED,
+                error=f"Invalid title data: {exc}",
+            )
 
         return FetchResultDto(
             imdb_id=imdb_id,
             status=FetchStatusDto.SUCCESS,
+            tmdb_id=tmdb_id,
             title_details=title_details,
             genres=genres,
         )
+
+    @staticmethod
+    def _status(title_type: TitleType, raw_status: Any) -> TitleStatus:
+        if title_type is TitleType.MOVIE or raw_status in _COMPLETED_SERIES_STATUSES:
+            return TitleStatus.COMPLETED
+        return TitleStatus.RUNNING
+
+    @staticmethod
+    def _runtime(is_movie: bool, payload: dict[str, Any]) -> Optional[int]:
+        if is_movie:
+            return payload.get("runtime") or None
+
+        runtimes = payload.get("episode_run_time")
+        if isinstance(runtimes, list) and runtimes:
+            return runtimes[0] or None
+
+        last_episode = payload.get("last_episode_to_air")
+        if isinstance(last_episode, dict):
+            return last_episode.get("runtime") or None
+        return None
+
+    @staticmethod
+    def _parse_date(value: Any) -> Optional[date]:
+        if not isinstance(value, str) or not value.strip():
+            return None
+        try:
+            return date.fromisoformat(value.strip())
+        except ValueError:
+            return None
