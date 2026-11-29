@@ -7,15 +7,11 @@ from shared.domain.value_objects import GenreId
 from shared.infrastructure.persistence.tables import (
     GenresTable,
     TitleGenresTable,
-    TitlesTable,
     VideoSourcesTable,
 )
-from title.domain.value_objects import TitleType
 
 from .dto import GenreDto
 from .queries import ActiveGenresQuery
-
-_MOVIE_TYPE = TitleType.MOVIE.value
 
 
 class ActiveGenresHandler:
@@ -25,12 +21,10 @@ class ActiveGenresHandler:
 
     async def execute(self, query: ActiveGenresQuery) -> list[GenreDto]:
         async with self._session_factory() as session:
-            has_watchable_movie = (
+            has_watchable_title = (
                 exists()
                 .where(
                     TitleGenresTable.genre_id == GenresTable.id,
-                    TitlesTable.id == TitleGenresTable.title_id,
-                    TitlesTable.title_type == _MOVIE_TYPE,
                     VideoSourcesTable.title_id == TitleGenresTable.title_id,
                     VideoSourcesTable.is_active.is_(True),
                 )
@@ -39,7 +33,7 @@ class ActiveGenresHandler:
 
             stmt = (
                 select(GenresTable.id, GenresTable.name)
-                .where(has_watchable_movie)
+                .where(has_watchable_title)
                 .order_by(GenresTable.name)
             )
             result = await session.execute(stmt)

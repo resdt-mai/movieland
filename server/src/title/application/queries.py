@@ -2,6 +2,7 @@ from dataclasses import dataclass
 from typing import ClassVar, Optional
 
 from shared.domain.value_objects import GenreId, TitleId
+from title.domain.value_objects import TitleType
 
 
 @dataclass(frozen=True)
@@ -11,6 +12,7 @@ class TitleCardsQuery:
     page: int
     page_size: int
     genre_id: Optional[GenreId]
+    title_type: Optional[TitleType] = None
 
     def __post_init__(self) -> None:
         if self.page < 1:
@@ -24,13 +26,14 @@ class TitleCardsQuery:
 
 
 @dataclass(frozen=True)
-class TitleQuery:
-    title_id: TitleId
+class MovieQuery:
+    movie_id: TitleId
 
 
 @dataclass(frozen=True)
 class HeroQuery:
     count: int
+    title_type: Optional[TitleType] = None
 
     def __post_init__(self) -> None:
         if self.count < 1:
@@ -40,6 +43,7 @@ class HeroQuery:
 @dataclass(frozen=True)
 class TopNQuery:
     n: int
+    title_type: Optional[TitleType] = None
 
     def __post_init__(self) -> None:
         if self.n < 1:
@@ -50,6 +54,7 @@ class TopNQuery:
 class SearchQuery:
     request: str
     response_size: int
+    title_type: Optional[TitleType] = None
 
     def __post_init__(self) -> None:
         if self.response_size < 1:

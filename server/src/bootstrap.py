@@ -8,17 +8,23 @@ from httpx import AsyncClient, Limits, Timeout
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from genre.application.query_handlers import ActiveGenresHandler
+from series.application.command_handlers import FetchSeasonsHandler
+from series.application.query_handlers import (
+    EpisodeHandler,
+    SeasonEpisodesHandler,
+    SeriesHandler,
+)
 from settings import Settings
 from shared.infrastructure.persistence.unit_of_work import SqlAlchemyCinemaUnitOfWork
+from shared.infrastructure.services import HTTPTMDBService
 from title.application.command_handlers import FetchTitlesHandler
 from title.application.query_handlers import (
     HeroesHandler,
+    MovieHandler,
     SearchHandler,
     TitleCardsHandler,
-    TitleHandler,
     TopNHandler,
 )
-from title.infrastructure.services import HTTPTMDBTitleService
 from video_source.application.command_handlers import UpdateVideoSourcesHandler
 from video_source.infrastructure.services import HTTPKodikProvider
 
@@ -28,13 +34,15 @@ class Infrastructure:
     session_factory: async_sessionmaker[AsyncSession]
     uow_factory: Callable[[], SqlAlchemyCinemaUnitOfWork]
     provider: HTTPKodikProvider
-    title_service: HTTPTMDBTitleService
+    title_service: HTTPTMDBService
+    season_service: HTTPTMDBService
 
 
 @dataclass(frozen=True, slots=True)
 class CommandContainer:
     update_sources: UpdateVideoSourcesHandler
     fetch_titles: FetchTitlesHandler
+    fetch_seasons: FetchSeasonsHandler
 
 
 @dataclass(frozen=True, slots=True)
@@ -42,7 +50,10 @@ class QueryContainer:
     get_heroes: HeroesHandler
     get_top_n: TopNHandler
     get_title_cards: TitleCardsHandler
-    get_title: TitleHandler
+    get_movie: MovieHandler
+    get_series: SeriesHandler
+    get_season: SeasonEpisodesHandler
+    get_episode: EpisodeHandler
     search_titles: SearchHandler
     get_genres: ActiveGenresHandler
 
@@ -99,7 +110,8 @@ async def _open_infrastructure(settings: Settings) -> AsyncGenerator[Infrastruct
                 page_size=settings.provider_page_size,
                 max_attempts=settings.provider_max_attempts,
             ),
-            title_service=HTTPTMDBTitleService(tmdb_http_client),
+            title_service=HTTPTMDBService(tmdb_http_client),
+            season_service=HTTPTMDBService(tmdb_http_client),
         )
 
 
@@ -115,6 +127,12 @@ def _build_commands(infra: Infrastructure, settings: Settings) -> CommandContain
             title_service=infra.title_service,
             retry_after=settings.tmdb_retry_period,
         ),
+        fetch_seasons=FetchSeasonsHandler(
+            uow_factory=infra.uow_factory,
+            season_service=infra.season_service,
+            running_cooldown=settings.series_running_cooldown,
+            completed_cooldown=settings.series_completed_cooldown,
+        ),
     )
 
 
@@ -124,7 +142,10 @@ def _build_queries(infra: Infrastructure) -> QueryContainer:
         get_heroes=HeroesHandler(session_factory),
         get_top_n=TopNHandler(session_factory),
         get_title_cards=TitleCardsHandler(session_factory),
-        get_title=TitleHandler(session_factory),
+        get_movie=MovieHandler(session_factory),
+        get_series=SeriesHandler(session_factory),
+        get_season=SeasonEpisodesHandler(session_factory),
+        get_episode=EpisodeHandler(session_factory),
         search_titles=SearchHandler(session_factory),
         get_genres=ActiveGenresHandler(session_factory),
     )

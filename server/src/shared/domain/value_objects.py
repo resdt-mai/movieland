@@ -59,3 +59,10 @@ class IMDBId(ComplexId):
     @classmethod
     def new(cls) -> Self:
         return cls(str(uuid.uuid4()))
+
+
+class SeasonId(ComplexId):
+
+    @classmethod
+    def new(cls) -> Self:
+        return cls(str(uuid.uuid4()))

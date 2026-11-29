@@ -1,7 +1,7 @@
-from typing import Callable, Optional, Sequence
+from typing import Any, Callable, Optional, Sequence
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, and_, exists, func, or_, select
+from sqlalchemy import ColumnElement, exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from shared.domain.value_objects import GenreId, TitleId
@@ -16,14 +16,12 @@ from title.domain.value_objects import TitleType
 from .dto import (
     GenreDto,
     HeroSlideDto,
+    MovieDetailsDto,
     PlayerDto,
     TitleCardDto,
     TitleCardsPaginationResultDto,
-    TitleDetailsDto,
 )
-from .queries import HeroQuery, SearchQuery, TitleCardsQuery, TitleQuery, TopNQuery
-
-_MOVIE_TYPE = TitleType.MOVIE.value
+from .queries import HeroQuery, MovieQuery, SearchQuery, TitleCardsQuery, TopNQuery
 
 
 def _escape_like(value: str) -> str:
@@ -31,15 +29,23 @@ def _escape_like(value: str) -> str:
 
 
 def _has_active_source() -> ColumnElement[bool]:
-    return and_(
-        TitlesTable.title_type == _MOVIE_TYPE,
+    return (
         exists()
         .where(
             VideoSourcesTable.title_id == TitlesTable.id,
             VideoSourcesTable.is_active.is_(True),
         )
-        .correlate(TitlesTable),
+        .correlate(TitlesTable)
     )
+
+
+def _visible_titles(
+    title_type: Optional[TitleType] = None,
+) -> list[ColumnElement[bool]]:
+    conditions = [_has_active_source()]
+    if title_type is not None:
+        conditions.append(TitlesTable.title_type == title_type.value)
+    return conditions
 
 
 def _has_genre(genre_id: UUID) -> ColumnElement[bool]:
@@ -78,6 +84,17 @@ async def _get_genres_by_title(
     return grouped
 
 
+def _to_card(row: Any, genres: dict[UUID, list[GenreDto]]) -> TitleCardDto:
+    return TitleCardDto(
+        title_id=TitleId(str(row.id)),
+        title_type=TitleType(row.title_type),
+        name=row.name,
+        poster_path=row.poster_path,
+        year=row.release_date.year if row.release_date else None,
+        genres=genres.get(row.id, []),
+    )
+
+
 class TitleCardsHandler:
 
     def __init__(self, session_factory: Callable[[], AsyncSession]) -> None:
@@ -85,7 +102,7 @@ class TitleCardsHandler:
 
     async def execute(self, query: TitleCardsQuery) -> TitleCardsPaginationResultDto:
         async with self._session_factory() as session:
-            conditions: list[ColumnElement[bool]] = [_has_active_source()]
+            conditions = _visible_titles(query.title_type)
             if query.genre_id is not None:
                 conditions.append(_has_genre(UUID(query.genre_id.value)))
 
@@ -97,6 +114,7 @@ class TitleCardsHandler:
             stmt = (
                 select(
                     TitlesTable.id,
+                    TitlesTable.title_type,
                     TitlesTable.name,
                     TitlesTable.poster_path,
                     TitlesTable.release_date,
@@ -106,23 +124,14 @@ class TitleCardsHandler:
                 .limit(query.page_size)
                 .offset((query.page - 1) * query.page_size)
             )
-            movie_rows = (await session.execute(stmt)).all()
+            rows = (await session.execute(stmt)).all()
 
-            title_ids = [title_id for title_id, *_ in movie_rows]
-            genres_by_movie = await _get_genres_by_title(session, title_ids)
+            genres = await _get_genres_by_title(session, [row.id for row in rows])
 
-            items = [
-                TitleCardDto(
-                    title_id=TitleId(str(title_id)),
-                    name=title,
-                    poster_path=poster_path,
-                    year=release_date.year if release_date else None,
-                    genres=genres_by_movie.get(title_id, []),
-                )
-                for title_id, title, poster_path, release_date in movie_rows
-            ]
-
-            return TitleCardsPaginationResultDto(items=items, total=total)
+            return TitleCardsPaginationResultDto(
+                items=[_to_card(row, genres) for row in rows],
+                total=total,
+            )
 
 
 class HeroesHandler:
@@ -135,6 +144,7 @@ class HeroesHandler:
             stmt = (
                 select(
                     TitlesTable.id,
+                    TitlesTable.title_type,
                     TitlesTable.name,
                     TitlesTable.overview,
                     TitlesTable.poster_path,
@@ -142,7 +152,7 @@ class HeroesHandler:
                     TitlesTable.release_date,
                 )
                 .where(
-                    _has_active_source(),
+                    *_visible_titles(query.title_type),
                     TitlesTable.overview.is_not(None),
                     TitlesTable.poster_path.is_not(None),
                     TitlesTable.backdrop_path.is_not(None),
@@ -150,23 +160,22 @@ class HeroesHandler:
                 .order_by(TitlesTable.popularity.desc().nulls_last(), TitlesTable.id)
                 .limit(query.count)
             )
+            rows = (await session.execute(stmt)).all()
 
-            movie_rows = (await session.execute(stmt)).all()
-
-            title_ids = [title_id for title_id, *_ in movie_rows]
-            genres_by_movie = await _get_genres_by_title(session, title_ids)
+            genres = await _get_genres_by_title(session, [row.id for row in rows])
 
             return [
                 HeroSlideDto(
-                    title_id=TitleId(str(title_id)),
-                    name=title,
-                    overview=overview,
-                    poster_path=poster_path,
-                    backdrop_path=backdrop_path,
-                    year=release_date.year if release_date else None,
-                    genres=genres_by_movie.get(title_id, []),
+                    title_id=TitleId(str(row.id)),
+                    title_type=TitleType(row.title_type),
+                    name=row.name,
+                    overview=row.overview,
+                    poster_path=row.poster_path,
+                    backdrop_path=row.backdrop_path,
+                    year=row.release_date.year if row.release_date else None,
+                    genres=genres.get(row.id, []),
                 )
-                for title_id, title, overview, poster_path, backdrop_path, release_date in movie_rows
+                for row in rows
             ]
 
 
@@ -180,38 +189,28 @@ class TopNHandler:
             stmt = (
                 select(
                     TitlesTable.id,
+                    TitlesTable.title_type,
                     TitlesTable.name,
                     TitlesTable.poster_path,
                     TitlesTable.release_date,
                 )
-                .where(_has_active_source())
+                .where(*_visible_titles(query.title_type))
                 .order_by(TitlesTable.popularity.desc().nulls_last(), TitlesTable.id)
                 .limit(query.n)
             )
+            rows = (await session.execute(stmt)).all()
 
-            movie_rows = (await session.execute(stmt)).all()
+            genres = await _get_genres_by_title(session, [row.id for row in rows])
 
-            title_ids = [title_id for title_id, *_ in movie_rows]
-            genres_by_movie = await _get_genres_by_title(session, title_ids)
-
-            return [
-                TitleCardDto(
-                    title_id=TitleId(str(title_id)),
-                    name=title,
-                    poster_path=poster_path,
-                    year=release_date.year if release_date else None,
-                    genres=genres_by_movie.get(title_id, []),
-                )
-                for title_id, title, poster_path, release_date in movie_rows
-            ]
+            return [_to_card(row, genres) for row in rows]
 
 
-class TitleHandler:
+class MovieHandler:
 
     def __init__(self, session_factory: Callable[[], AsyncSession]) -> None:
         self._session_factory = session_factory
 
-    async def execute(self, query: TitleQuery) -> Optional[TitleDetailsDto]:
+    async def execute(self, query: MovieQuery) -> Optional[MovieDetailsDto]:
         async with self._session_factory() as session:
             movie_stmt = select(
                 TitlesTable.id,
@@ -228,27 +227,28 @@ class TitleHandler:
                 TitlesTable.vote_average,
                 TitlesTable.vote_count,
                 TitlesTable.runtime,
-            ).where(TitlesTable.id == query.title_id.value, _has_active_source())
+            ).where(
+                TitlesTable.id == UUID(query.movie_id.value),
+                *_visible_titles(TitleType.MOVIE),
+            )
 
             row = (await session.execute(movie_stmt)).one_or_none()
 
             if row is None:
                 return None
 
-            title_id = row.id
-            genres_by_movie = await _get_genres_by_title(session, [title_id])
+            genres = await _get_genres_by_title(session, [row.id])
 
             players_stmt = select(
                 VideoSourcesTable.translation_title,
                 VideoSourcesTable.iframe_url,
             ).where(
-                VideoSourcesTable.title_id == query.title_id.value,
+                VideoSourcesTable.title_id == row.id,
                 VideoSourcesTable.is_active.is_(True),
             )
-
             player_rows = (await session.execute(players_stmt)).all()
 
-            return TitleDetailsDto(
+            return MovieDetailsDto(
                 title_id=TitleId(str(row.id)),
                 name=row.name,
                 original_name=row.original_name,
@@ -256,7 +256,7 @@ class TitleHandler:
                 poster_path=row.poster_path,
                 backdrop_path=row.backdrop_path,
                 year=row.release_date.year if row.release_date else None,
-                genres=genres_by_movie.get(title_id, []),
+                genres=genres.get(row.id, []),
                 is_adult=row.is_adult,
                 budget=row.budget,
                 revenue=row.revenue,
@@ -266,7 +266,7 @@ class TitleHandler:
                 runtime=row.runtime,
                 players=[
                     PlayerDto(
-                        title=player.translation_title,
+                        translation_title=player.translation_title,
                         iframe_url=player.iframe_url,
                     )
                     for player in player_rows
@@ -299,11 +299,12 @@ class SearchHandler:
             stmt = (
                 select(
                     TitlesTable.id,
+                    TitlesTable.title_type,
                     TitlesTable.name,
                     TitlesTable.poster_path,
                     TitlesTable.release_date,
                 )
-                .where(_has_active_source(), matches)
+                .where(*_visible_titles(query.title_type), matches)
                 .order_by(
                     score.desc(),
                     TitlesTable.popularity.desc().nulls_last(),
@@ -311,18 +312,8 @@ class SearchHandler:
                 )
                 .limit(query.response_size)
             )
-            movie_rows = (await session.execute(stmt)).all()
+            rows = (await session.execute(stmt)).all()
 
-            title_ids = [title_id for title_id, *_ in movie_rows]
-            genres_by_movie = await _get_genres_by_title(session, title_ids)
+            genres = await _get_genres_by_title(session, [row.id for row in rows])
 
-            return [
-                TitleCardDto(
-                    title_id=TitleId(str(title_id)),
-                    name=title,
-                    poster_path=poster_path,
-                    year=release_date.year if release_date else None,
-                    genres=genres_by_movie.get(title_id, []),
-                )
-                for title_id, title, poster_path, release_date in movie_rows
-            ]
+            return [_to_card(row, genres) for row in rows]

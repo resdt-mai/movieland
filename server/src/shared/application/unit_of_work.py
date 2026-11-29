@@ -3,6 +3,8 @@ from types import TracebackType
 from typing import Optional, Self
 
 from genre.domain.repository import IGenreRepository
+from series.application.services import ISeasonCandidateService
+from series.domain.repository import ISeasonRepository
 from title.domain.repository import ITitleRepository
 from video_source.domain.repository import IVideoSourceRepository
 
@@ -33,5 +35,7 @@ class AsyncUnitOfWork(ABC):
 
 class CinemaUnitOfWork(AsyncUnitOfWork):
     title: ITitleRepository
+    season: ISeasonRepository
+    season_candidates: ISeasonCandidateService
     video_source: IVideoSourceRepository
     genre: IGenreRepository

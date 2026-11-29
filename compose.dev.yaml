@@ -2,7 +2,7 @@ x-server-dev: &server-dev
   build: ./server
   image: ${SERVER_IMAGE:-movieland-server:dev}
   volumes:
-    - ./server/src:/app/src
+    - ./server/src:/app/src:ro
   depends_on:
     database:
       condition: service_healthy

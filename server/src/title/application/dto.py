@@ -3,7 +3,7 @@ from enum import Enum
 from typing import Any, Optional
 
 from shared.domain.value_objects import GenreId, GenreSourceId, IMDBId, TitleId
-from title.domain.value_objects import TitleDetails
+from title.domain.value_objects import TitleDetails, TitleType
 
 
 class FetchStatusDto(Enum):
@@ -43,6 +43,7 @@ class GenreDto:
 @dataclass(frozen=True)
 class TitleCardDto:
     title_id: TitleId
+    title_type: TitleType
     name: str
     poster_path: Optional[str]
     year: Optional[int]
@@ -50,8 +51,9 @@ class TitleCardDto:
 
     def to_record(self) -> dict[str, Any]:
         return {
-            "movie_id": self.title_id.value,
-            "title": self.name,
+            "title_id": self.title_id.value,
+            "title_type": self.title_type.value,
+            "name": self.name,
             "poster_path": self.poster_path,
             "year": self.year,
             "genres": [g.to_record() for g in self.genres],
@@ -61,6 +63,7 @@ class TitleCardDto:
 @dataclass(frozen=True)
 class HeroSlideDto:
     title_id: TitleId
+    title_type: TitleType
     name: str
     overview: str
     poster_path: str
@@ -70,8 +73,9 @@ class HeroSlideDto:
 
     def to_record(self) -> dict[str, Any]:
         return {
-            "movie_id": self.title_id.value,
-            "title": self.name,
+            "title_id": self.title_id.value,
+            "title_type": self.title_type.value,
+            "name": self.name,
             "overview": self.overview,
             "poster_path": self.poster_path,
             "backdrop_path": self.backdrop_path,
@@ -88,18 +92,18 @@ class TitleCardsPaginationResultDto:
 
 @dataclass(frozen=True)
 class PlayerDto:
-    title: Optional[str]
+    translation_title: Optional[str]
     iframe_url: str
 
     def to_record(self) -> dict[str, Any]:
         return {
-            "title": self.title,
+            "translation_title": self.translation_title,
             "iframe_url": self.iframe_url,
         }
 
 
 @dataclass(frozen=True)
-class TitleDetailsDto:
+class MovieDetailsDto:
     title_id: TitleId
     name: str
     original_name: str
@@ -119,9 +123,9 @@ class TitleDetailsDto:
 
     def to_record(self) -> dict[str, Any]:
         return {
-            "movie_id": self.title_id.value,
-            "title": self.name,
-            "original_title": self.original_name,
+            "title_id": self.title_id.value,
+            "name": self.name,
+            "original_name": self.original_name,
             "overview": self.overview,
             "poster_path": self.poster_path,
             "backdrop_path": self.backdrop_path,

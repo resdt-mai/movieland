@@ -66,7 +66,7 @@ class FetchTitlesHandler:
         return unresolved_sources
 
     async def _fetch_titles(self, sources: dict[IMDBId, list[VideoSource]]) -> None:
-        results = await self._title_service.fetch(sources.keys())
+        results = await self._title_service.fetch_titles(sources.keys())
 
         now = datetime.now(timezone.utc)
         updated_sources: list[VideoSource] = []

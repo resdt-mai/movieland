@@ -5,6 +5,8 @@ from typing import Optional, Self
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from genre.infrastructure.persistence.repository import SqlAlchemyGenreRepository
+from series.infrastructure.persistence.repository import SqlAlchemySeasonRepository
+from series.infrastructure.services import SqlAlchemySeasonCandidateService
 from shared.application.unit_of_work import AsyncUnitOfWork, CinemaUnitOfWork
 from title.infrastructure.persistence.repository import SqlAlchemyTitleRepository
 from video_source.infrastructure.persistence.repository import (
@@ -57,5 +59,7 @@ class SqlAlchemyCinemaUnitOfWork(SqlAlchemyAsyncUnitOfWork, CinemaUnitOfWork):
 
     def _init_repositories(self, session: AsyncSession) -> None:
         self.title = SqlAlchemyTitleRepository(session)
+        self.season = SqlAlchemySeasonRepository(session)
+        self.season_candidates = SqlAlchemySeasonCandidateService(session)
         self.genre = SqlAlchemyGenreRepository(session)
         self.video_source = SqlAlchemyVideoSourceRepository(session)

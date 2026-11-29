@@ -7,4 +7,6 @@ from .dto import FetchResultDto
 
 class ITitleService(Protocol):
 
-    async def fetch(self, imdb_ids: Iterable[IMDBId]) -> list[FetchResultDto]: ...
+    async def fetch_titles(
+        self, imdb_ids: Iterable[IMDBId]
+    ) -> list[FetchResultDto]: ...

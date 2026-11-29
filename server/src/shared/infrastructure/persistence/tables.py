@@ -159,3 +159,55 @@ class VideoSourcesTable(Base):
         server_default=func.now(),
         onupdate=func.now(),
     )
+
+
+class SeasonsTable(Base):
+    __tablename__ = "seasons"
+    __table_args__ = (
+        UniqueConstraint("title_id", "season_number", name="uq_seasons_title_number"),
+        CheckConstraint("season_number >= 0", name="ck_seasons_number_non_negative"),
+        CheckConstraint("status IN ('FETCHED', 'NOT_FOUND')", name="ck_seasons_status"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID, primary_key=True)
+    title_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("titles.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    season_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    status: Mapped[str] = mapped_column(Text, nullable=False)
+
+    name: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    overview: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    poster_path: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    air_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+
+    fetched_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+    )
+
+
+class EpisodesTable(Base):
+    __tablename__ = "episodes"
+    __table_args__ = (
+        CheckConstraint("episode_number >= 0", name="ck_episodes_number_non_negative"),
+        CheckConstraint("runtime >= 0", name="ck_episodes_runtime_non_negative"),
+    )
+
+    season_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("seasons.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    episode_number: Mapped[int] = mapped_column(Integer, primary_key=True)
+
+    name: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    overview: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    still_path: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    air_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    runtime: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)

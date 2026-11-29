@@ -6,7 +6,7 @@ from datetime import timedelta
 @dataclass(frozen=True, slots=True)
 class Settings:
     log_level: str = "INFO"
-    scheduler_interval: timedelta = timedelta(days=1)
+    scheduler_interval: timedelta = timedelta(weeks=1)
 
     database_url: str = os.environ["DB_URL"]
     db_pool_size: int = 10
@@ -22,4 +22,7 @@ class Settings:
 
     tmdb_base_url: str = os.environ["TMDB_BASE_URL"]
     tmdb_api_token: str = os.environ["TMDB_API_TOKEN"]
-    tmdb_retry_period: timedelta = timedelta(days=7)
+    tmdb_retry_period: timedelta = timedelta(weeks=2)
+
+    series_running_cooldown: timedelta = timedelta(days=1)
+    series_completed_cooldown: timedelta = timedelta(weeks=2)
