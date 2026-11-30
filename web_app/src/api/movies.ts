@@ -2,20 +2,16 @@ import type {
   Movie,
   MoviePage,
   MovieShelf,
-  Player,
   MovieCard,
   Genre,
   TitleType,
 } from "../types/movie";
 import { ApiError, getJson } from "./http";
+import { toPlayers } from "./players";
+import type { PlayerDto } from "./players";
 
 const TITLES_PATH = "/titles";
 const MOVIES_PATH = "/movies";
-
-// Пока в каталоге показываем только фильмы; сериалы добавим следующим этапом.
-const MOVIE_TYPE: TitleType = "MOVIE";
-
-const DEFAULT_PLAYER_TITLE = "Основной плеер";
 
 export interface GenreDto {
   id: string;
@@ -29,11 +25,6 @@ export interface MovieCardDto {
   poster_path: string | null;
   year: number | null;
   genres: GenreDto[];
-}
-
-interface PlayerDto {
-  translation_title: string | null;
-  iframe_url: string;
 }
 
 interface MovieDto {
@@ -96,7 +87,6 @@ export async function getMovieCards({
     params: {
       page,
       page_size: pageSize,
-      title_type: MOVIE_TYPE,
       ...(genreId ? { genre_id: genreId } : {}),
     },
     signal,
@@ -113,31 +103,13 @@ export async function getTopNCards(
   signal?: AbortSignal,
 ): Promise<MovieShelf> {
   const data = await getJson<{ cards: MovieCardDto[] }>(`${TITLES_PATH}/top`, {
-    params: { n, title_type: MOVIE_TYPE },
+    params: { n },
     signal,
   });
 
   return {
     cards: data.cards.map(toMovieCard),
   };
-}
-
-const playerCollator = new Intl.Collator("ru", {
-  sensitivity: "base",
-  numeric: true,
-});
-
-function normalizeIframeUrl(url: string): string {
-  return url.startsWith("//") ? `https:${url}` : url;
-}
-
-function toPlayers(dtos: PlayerDto[]): Player[] {
-  return dtos
-    .map((dto) => ({
-      title: dto.translation_title ?? DEFAULT_PLAYER_TITLE,
-      iframeUrl: normalizeIframeUrl(dto.iframe_url),
-    }))
-    .sort((a, b) => playerCollator.compare(a.title, b.title));
 }
 
 export async function getMovie(
@@ -189,11 +161,7 @@ export async function searchMovies({
   const data = await getJson<{ cards: MovieCardDto[] }>(
     `${TITLES_PATH}/search`,
     {
-      params: {
-        request: query,
-        response_size: size,
-        title_type: MOVIE_TYPE,
-      },
+      params: { request: query, response_size: size },
       signal,
     },
   );

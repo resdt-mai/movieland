@@ -68,7 +68,7 @@ export function PagedCatalog({ basePath, genreId }: PagedCatalogProps) {
 
   if (data.cards.length === 0) {
     return (
-      <p className="py-16 text-center text-neutral-400">Фильмов пока нет.</p>
+      <p className="py-16 text-center text-neutral-400">Пока ничего нет.</p>
     );
   }
 

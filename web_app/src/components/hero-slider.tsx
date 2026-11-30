@@ -5,6 +5,7 @@ import { Link } from "react-router";
 import { BACKDROP_SIZES, HERO_AUTOPLAY_MS } from "../config";
 import { useHeroSlides } from "../hooks/use-hero-slides";
 import { getBackdropUrl } from "../lib/poster";
+import { getTitlePath } from "../lib/routes";
 
 import { Container } from "./container";
 
@@ -434,7 +435,7 @@ export function HeroSlider() {
             </p>
 
             <Link
-              to={`/movie/${encodeURIComponent(contentSlide.movieId)}`}
+              to={getTitlePath(contentSlide.titleType, contentSlide.movieId)}
               draggable={false}
               tabIndex={contentVisible ? 0 : -1}
               className="mt-6 inline-block rounded-lg bg-white px-8 py-3 font-semibold text-black transition-colors hover:bg-neutral-200"

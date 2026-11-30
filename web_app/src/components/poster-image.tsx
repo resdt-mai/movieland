@@ -25,7 +25,6 @@ function RetryingImage({
       return;
     }
 
-
     if (!img.hasAttribute("src")) {
       img.setAttribute("src", currentSrc);
     }

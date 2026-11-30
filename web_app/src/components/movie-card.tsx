@@ -4,6 +4,7 @@ import { POSTER_SIZES } from "../config";
 import { CARD_RADIUS_CLASS } from "../lib/grid";
 
 import { getPosterUrl } from "../lib/poster";
+import { getTitlePath } from "../lib/routes";
 import { PosterImage } from "./poster-image";
 import type { MovieCard as MovieCardData } from "../types/movie";
 
@@ -17,7 +18,7 @@ export function MovieCard({ movie, rank }: MovieCardProps) {
 
   return (
     <Link
-      to={`/movie/${encodeURIComponent(movie.movieId)}`}
+      to={getTitlePath(movie.titleType, movie.movieId)}
       className="group relative block"
     >
       <div

@@ -14,7 +14,7 @@ interface NavItem {
 
 const NAV_ITEMS: NavItem[] = [
   { to: "/", label: "Главная", end: true },
-  { to: "/movies", label: "Все фильмы", end: false },
+  { to: "/movies", label: "Каталог", end: false },
   { to: "/search", label: "Поиск", end: false, icon: SearchIcon },
 ];
 

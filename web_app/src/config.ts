@@ -27,9 +27,15 @@ export const POSTER_SIZES = {
   thumb: "w154",
 } as const;
 
-export const PAGE_SIZE = 24;
+export const STILL_SIZES = {
+  thumb: "w185",
+  detail: "w300",
+} as const;
 
 export const SITE_NAME = "MovieLand";
+
+export const PAGE_SIZE = 24;
+export const EPISODES_PART_SIZE = 50;
 
 export const HERO_SLIDES_COUNT = 6;
 export const HERO_AUTOPLAY_MS = 6000;

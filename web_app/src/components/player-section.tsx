@@ -47,7 +47,7 @@ export function PlayerSection({ movieTitle, players }: PlayerSectionProps) {
 
           {!selected ? (
             <div className="flex aspect-video w-full items-center justify-center rounded-xl bg-neutral-900 px-4 text-center text-neutral-500">
-              Для этого фильма пока нет доступных плееров.
+              Для этого видео пока нет доступных плееров.
             </div>
           ) : (
             <div

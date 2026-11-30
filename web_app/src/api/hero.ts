@@ -35,7 +35,7 @@ export async function getHeroSlides(
   const data = await getJson<{ slides: HeroSlideDto[] }>(
     `${TITLES_PATH}/hero_slides`,
     {
-      params: { count: HERO_SLIDES_COUNT, title_type: "MOVIE" },
+      params: { count: HERO_SLIDES_COUNT },
       signal,
     },
   );

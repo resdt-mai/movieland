@@ -67,7 +67,7 @@ export function SearchPage() {
 
   return (
     <Container className="pt-8 pb-12 sm:pt-12">
-      <h1 className="sr-only">Поиск фильмов</h1>
+      <h1 className="sr-only">Поиск</h1>
 
       <form role="search" onSubmit={handleSubmit} className="mx-auto max-w-3xl">
         <div className="relative">
@@ -79,8 +79,8 @@ export function SearchPage() {
             type="text"
             value={input}
             onChange={(event) => handleChange(event.target.value)}
-            placeholder="Название фильма"
-            aria-label="Поиск фильмов"
+            placeholder="Название фильма или сериала"
+            aria-label="Поиск"
             autoComplete="off"
             autoFocus
             enterKeyHint="search"

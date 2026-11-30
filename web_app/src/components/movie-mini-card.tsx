@@ -2,6 +2,7 @@ import { Link } from "react-router";
 
 import { POSTER_SIZES } from "../config";
 import { getPosterUrl } from "../lib/poster";
+import { getTitlePath } from "../lib/routes";
 import { PosterImage } from "./poster-image";
 import type { MovieCard } from "../types/movie";
 
@@ -20,7 +21,7 @@ export function MovieMiniCard({ movie }: MovieMiniCardProps) {
 
   return (
     <Link
-      to={`/movie/${encodeURIComponent(movie.movieId)}`}
+      to={getTitlePath(movie.titleType, movie.movieId)}
       className="group flex items-center gap-4 px-4 py-3 transition-colors hover:bg-white/5"
     >
       <div className="aspect-2/3 w-11 shrink-0 overflow-hidden rounded bg-neutral-800">
