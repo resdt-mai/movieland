@@ -1,3 +1,5 @@
+export type TitleType = "MOVIE" | "TV_SERIES";
+
 export interface Genre {
   id: string;
   name: string;
@@ -5,6 +7,7 @@ export interface Genre {
 
 export interface MovieCard {
   movieId: string;
+  titleType: TitleType;
   title: string;
   posterPath: string | null;
   year: number | null;
@@ -41,6 +44,7 @@ export interface MovieShelf {
 
 export interface HeroSlide {
   movieId: string;
+  titleType: TitleType;
   title: string;
   overview: string;
   backdropPath: string;

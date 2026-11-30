@@ -5,10 +5,17 @@ import type {
   Player,
   MovieCard,
   Genre,
+  TitleType,
 } from "../types/movie";
 import { ApiError, getJson } from "./http";
 
+const TITLES_PATH = "/titles";
 const MOVIES_PATH = "/movies";
+
+// Пока в каталоге показываем только фильмы; сериалы добавим следующим этапом.
+const MOVIE_TYPE: TitleType = "MOVIE";
+
+const DEFAULT_PLAYER_TITLE = "Основной плеер";
 
 export interface GenreDto {
   id: string;
@@ -16,29 +23,35 @@ export interface GenreDto {
 }
 
 export interface MovieCardDto {
-  movie_id: string;
-  title: string;
+  title_id: string;
+  title_type: TitleType;
+  name: string;
   poster_path: string | null;
   year: number | null;
   genres: GenreDto[];
 }
 
 interface PlayerDto {
-  title: string;
+  translation_title: string | null;
   iframe_url: string;
 }
 
 interface MovieDto {
-  movie_id: string;
-  title: string;
-  original_title: string;
+  title_id: string;
+  name: string;
+  original_name: string;
   overview: string | null;
   poster_path: string | null;
+  backdrop_path: string | null;
   year: number | null;
-  is_adult: boolean;
-  vote_average: number | null;
-  runtime: number | null;
   genres: GenreDto[];
+  is_adult: boolean;
+  budget: number | null;
+  revenue: number | null;
+  popularity: number | null;
+  vote_average: number | null;
+  vote_count: number | null;
+  runtime: number | null;
   players: PlayerDto[];
 }
 
@@ -64,8 +77,9 @@ export function toGenre(dto: GenreDto): Genre {
 
 export function toMovieCard(dto: MovieCardDto): MovieCard {
   return {
-    movieId: dto.movie_id,
-    title: dto.title,
+    movieId: dto.title_id,
+    titleType: dto.title_type,
+    title: dto.name,
     posterPath: dto.poster_path,
     year: dto.year,
     genres: dto.genres.map(toGenre),
@@ -78,10 +92,11 @@ export async function getMovieCards({
   genreId,
   signal,
 }: GetMovieCardsParams): Promise<MoviePage> {
-  const data = await getJson<MovieCardsResponse>(`${MOVIES_PATH}/`, {
+  const data = await getJson<MovieCardsResponse>(`${TITLES_PATH}/`, {
     params: {
       page,
       page_size: pageSize,
+      title_type: MOVIE_TYPE,
       ...(genreId ? { genre_id: genreId } : {}),
     },
     signal,
@@ -97,8 +112,8 @@ export async function getTopNCards(
   n: number,
   signal?: AbortSignal,
 ): Promise<MovieShelf> {
-  const data = await getJson<MovieCardsResponse>(`${MOVIES_PATH}/top`, {
-    params: { n },
+  const data = await getJson<{ cards: MovieCardDto[] }>(`${TITLES_PATH}/top`, {
+    params: { n, title_type: MOVIE_TYPE },
     signal,
   });
 
@@ -119,7 +134,7 @@ function normalizeIframeUrl(url: string): string {
 function toPlayers(dtos: PlayerDto[]): Player[] {
   return dtos
     .map((dto) => ({
-      title: dto.title,
+      title: dto.translation_title ?? DEFAULT_PLAYER_TITLE,
       iframeUrl: normalizeIframeUrl(dto.iframe_url),
     }))
     .sort((a, b) => playerCollator.compare(a.title, b.title));
@@ -140,9 +155,9 @@ export async function getMovie(
     }
 
     return {
-      movieId: data.movie.movie_id,
-      title: data.movie.title,
-      originalTitle: data.movie.original_title,
+      movieId: data.movie.title_id,
+      title: data.movie.name,
+      originalTitle: data.movie.original_name,
       overview: data.movie.overview,
       posterPath: data.movie.poster_path,
       year: data.movie.year,
@@ -172,8 +187,15 @@ export async function searchMovies({
   signal,
 }: SearchMoviesParams): Promise<MovieCard[]> {
   const data = await getJson<{ cards: MovieCardDto[] }>(
-    `${MOVIES_PATH}/search`,
-    { params: { request: query, response_size: size }, signal },
+    `${TITLES_PATH}/search`,
+    {
+      params: {
+        request: query,
+        response_size: size,
+        title_type: MOVIE_TYPE,
+      },
+      signal,
+    },
   );
 
   return data.cards.map(toMovieCard);
