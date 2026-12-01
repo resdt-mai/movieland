@@ -2,5 +2,5 @@
 all:
   hosts:
     prod:
-      ansible_host: 77.91.90.11
+      ansible_host: 45.15.145.30
       ansible_user: root

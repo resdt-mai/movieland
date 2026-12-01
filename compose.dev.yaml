@@ -1,6 +1,11 @@
+x-dns: &dns
+  - 9.9.9.9
+  - 149.112.112.112
+
 x-server-dev: &server-dev
   build: ./server
   image: ${SERVER_IMAGE:-movieland-server:dev}
+  dns: *dns
   volumes:
     - ./server/src:/app/src:ro
   depends_on:
@@ -17,6 +22,7 @@ services:
       DEV_API_PROXY_TARGET: "http://server:8000"
       VITE_API_BASE_URL: "/api"
       VITE_TMDB_IMAGE_BASE_URL: "/tmdb"
+    dns: *dns
     volumes:
       - ./web_app:/app
       - /app/node_modules

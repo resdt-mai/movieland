@@ -9,7 +9,7 @@ x-host-access: &host-access
 
 services:
   caddy:
-    image: dockerhub.timeweb.cloud/library/caddy:2
+    image: caddy:2
     depends_on:
       web-app:
         condition: service_started
