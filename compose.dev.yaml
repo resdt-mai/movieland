@@ -43,7 +43,7 @@ services:
       - ./server/migrations:/app/migrations
 
   database:
-    image: postgres:17
+    image: postgres:17-alpine
     environment:
       POSTGRES_DB: ${DB_NAME:?set DB_NAME in .env}
       POSTGRES_USER: ${DB_USER:?set DB_USER in .env}
