@@ -6,7 +6,7 @@ from datetime import timedelta
 @dataclass(frozen=True, slots=True)
 class Settings:
     log_level: str = "INFO"
-    scheduler_interval: timedelta = timedelta(weeks=1)
+    scheduler_interval: timedelta = timedelta(days=1)
 
     database_url: str = os.environ["DB_URL"]
     db_pool_size: int = 10

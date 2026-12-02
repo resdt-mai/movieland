@@ -45,8 +45,8 @@ services:
   migrations:
     <<: *server-dev
     volumes:
-      - ./server/src:/app/src
-      - ./server/migrations:/app/migrations
+      - ./server/src:/app/src:ro
+      - ./server/migrations:/app/migrations:ro
 
   database:
     image: postgres:17-alpine

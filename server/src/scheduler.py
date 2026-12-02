@@ -4,6 +4,7 @@ import signal
 
 from bootstrap import CommandContainer, bootstrap_commands
 from logger import setup_logging
+from series.application.commands import FetchSeasonsCommand
 from settings import Settings
 from title.application.commands import FetchTitlesCommand
 from video_source.application.commands import UpdateVideoSourcesCommand
@@ -25,6 +26,12 @@ async def run_cycle(commands: CommandContainer) -> None:
         logger.info("Title mapping finished")
     except Exception:
         logger.exception("Title mapping failed")
+
+    try:
+        await commands.fetch_seasons.execute(FetchSeasonsCommand())
+        logger.info("Season mapping finished")
+    except Exception:
+        logger.exception("Season mapping failed")
 
     logger.info("Cycle finished")
 
