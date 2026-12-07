@@ -1,7 +1,9 @@
 import { POSTER_SIZES } from "../config";
 import { formatRating } from "../lib/format";
 import { getPosterUrl } from "../lib/poster";
-import type { Genre } from "../types/movie";
+import type { OriginState } from "../lib/navigation";
+import type { Genre } from "../types/title";
+import { BackButton } from "./back-button";
 import { Container } from "./container";
 
 interface TitleDetailsProps {
@@ -13,6 +15,8 @@ interface TitleDetailsProps {
   voteAverage: number | null;
   genres: Genre[];
   facts: string[];
+  backTo: string;
+  backState?: OriginState;
 }
 
 function StarIcon() {
@@ -37,6 +41,8 @@ export function TitleDetails({
   voteAverage,
   genres,
   facts,
+  backTo,
+  backState,
 }: TitleDetailsProps) {
   const backdropUrl = getPosterUrl(posterPath, POSTER_SIZES.card);
   const posterUrl = getPosterUrl(posterPath, POSTER_SIZES.detail);
@@ -55,7 +61,11 @@ export function TitleDetails({
       )}
       <div className="absolute inset-0 -z-10 bg-linear-to-t from-neutral-950 via-neutral-950/50 to-neutral-950/70" />
 
-      <Container className="flex flex-col items-center gap-8 py-12 md:flex-row md:items-start md:gap-12 md:py-16">
+      <Container className="pt-4">
+        <BackButton to={backTo} state={backState} />
+      </Container>
+
+      <Container className="flex flex-col items-center gap-8 pt-6 pb-12 md:flex-row md:items-start md:gap-12 md:pt-8 md:pb-16">
         <div className="w-48 shrink-0 sm:w-64 lg:w-80">
           {posterUrl ? (
             <img

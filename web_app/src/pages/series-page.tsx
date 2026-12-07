@@ -6,6 +6,7 @@ import { EpisodeBrowser } from "../components/episode-browser";
 import { TitleDetails } from "../components/title-details";
 import { SITE_NAME } from "../config";
 import { useSeries } from "../hooks/use-series";
+import { useIncomingOrigin } from "../hooks/use-origin";
 import { formatRuntime } from "../lib/format";
 import type { SeriesStatus } from "../types/series";
 
@@ -34,6 +35,7 @@ function SeriesSkeleton() {
 export function SeriesPage() {
   const { titleId = "" } = useParams();
   const { data: series, isPending, isError, refetch } = useSeries(titleId);
+  const origin = useIncomingOrigin();
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -93,6 +95,7 @@ export function SeriesPage() {
         voteAverage={series.voteAverage}
         genres={series.genres}
         facts={facts}
+        backTo={origin ?? "/movies"}
       />
       <EpisodeBrowser
         key={series.titleId}

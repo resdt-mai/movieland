@@ -1,11 +1,11 @@
 import { HeroSlider } from "../components/hero-slider";
-import { TopMovies } from "../components/top-movies";
+import { TopTitles } from "../components/top-titles";
 
 export function HomePage() {
   return (
     <>
       <HeroSlider />
-      <TopMovies />
+      <TopTitles />
     </>
   );
 }

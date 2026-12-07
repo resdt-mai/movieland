@@ -27,6 +27,8 @@ services:
 
   web-app:
     image: ${WEB_IMAGE:?set WEB_IMAGE in .env}
+    volumes:
+      - tmdb_cache:/var/cache/nginx/tmdb
     <<: *restart
 
   server:
@@ -44,3 +46,4 @@ services:
 volumes:
   caddy_data:
   caddy_config:
+  tmdb_cache:

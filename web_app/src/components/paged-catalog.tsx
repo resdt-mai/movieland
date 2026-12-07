@@ -3,11 +3,11 @@ import { Navigate, useSearchParams } from "react-router";
 
 import { PAGE_SIZE } from "../config";
 import { CARD_RADIUS_CLASS } from "../lib/grid";
-import { useMovieCards } from "../hooks/use-movie-cards";
-import { MovieCard } from "./movie-card";
+import { useTitleCards } from "../hooks/use-title-cards";
+import { TitleCard } from "./title-card";
 import { Pagination } from "./pagination";
 
-import { MOVIE_GRID_CLASS as GRID_CLASS } from "../lib/grid";
+import { TITLE_GRID_CLASS as GRID_CLASS } from "../lib/grid";
 
 function parsePage(value: string | null): number {
   const page = Number(value);
@@ -23,7 +23,7 @@ export function PagedCatalog({ basePath, genreId }: PagedCatalogProps) {
   const [searchParams] = useSearchParams();
   const page = parsePage(searchParams.get("page"));
   const { data, isPending, isError, isPlaceholderData, refetch } =
-    useMovieCards(page, genreId);
+    useTitleCards(page, genreId);
 
   const createHref = (target: number) =>
     target === 1 ? basePath : `${basePath}?page=${target}`;
@@ -77,8 +77,8 @@ export function PagedCatalog({ basePath, genreId }: PagedCatalogProps) {
       <div
         className={`${GRID_CLASS} transition-opacity ${isPlaceholderData ? "opacity-60" : ""}`}
       >
-        {data.cards.map((movie) => (
-          <MovieCard key={movie.movieId} movie={movie} />
+        {data.cards.map((card) => (
+          <TitleCard key={card.titleId} card={card} />
         ))}
       </div>
       <Pagination page={page} totalPages={totalPages} createHref={createHref} />

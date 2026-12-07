@@ -5,8 +5,8 @@ export interface Genre {
   name: string;
 }
 
-export interface MovieCard {
-  movieId: string;
+export interface TitleCard {
+  titleId: string;
   titleType: TitleType;
   title: string;
   posterPath: string | null;
@@ -20,7 +20,7 @@ export interface Player {
 }
 
 export interface Movie {
-  movieId: string;
+  titleId: string;
   title: string;
   originalTitle: string;
   overview: string | null;
@@ -33,17 +33,17 @@ export interface Movie {
   players: Player[];
 }
 
-export interface MoviePage {
-  cards: MovieCard[];
+export interface TitlePage {
+  cards: TitleCard[];
   total: number;
 }
 
-export interface MovieShelf {
-  cards: MovieCard[];
+export interface TitleShelf {
+  cards: TitleCard[];
 }
 
 export interface HeroSlide {
-  movieId: string;
+  titleId: string;
   titleType: TitleType;
   title: string;
   overview: string;

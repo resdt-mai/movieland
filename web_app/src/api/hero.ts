@@ -1,8 +1,8 @@
 import { HERO_SLIDES_COUNT } from "../config";
-import type { HeroSlide, TitleType } from "../types/movie";
+import type { HeroSlide, TitleType } from "../types/title";
 import { getJson } from "./http";
-import { toGenre } from "./movies";
-import type { GenreDto } from "./movies";
+import { toGenre } from "./titles";
+import type { GenreDto } from "./titles";
 
 const TITLES_PATH = "/titles";
 
@@ -19,7 +19,7 @@ interface HeroSlideDto {
 
 function toHeroSlide(dto: HeroSlideDto): HeroSlide {
   return {
-    movieId: dto.title_id,
+    titleId: dto.title_id,
     titleType: dto.title_type,
     title: dto.name,
     overview: dto.overview,

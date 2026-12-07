@@ -3,15 +3,21 @@ import type { PointerEvent } from "react";
 import { Link } from "react-router";
 
 import { BACKDROP_SIZES, HERO_AUTOPLAY_MS } from "../config";
+import { useCurrentOrigin } from "../hooks/use-origin";
 import { useHeroSlides } from "../hooks/use-hero-slides";
 import { getBackdropUrl } from "../lib/poster";
 import { getTitlePath } from "../lib/routes";
 
 import { Container } from "./container";
+import { SliderArrow } from "./slider-arrow";
 
 const HERO_HEIGHT = "h-[min(80svh,52rem)] min-h-[26rem]";
 
-const IMAGE_ANIMATION_MS = 700;
+const IMAGE_ANIMATION_MS = 900;
+const DRIFT_PERCENT = 10;
+const IMAGE_SCALE = 1.2;
+const MOVE_EASING = "cubic-bezier(0.22, 1, 0.36, 1)";
+const FADE_EASING = "cubic-bezier(0.4, 0, 0.2, 1)";
 const CONTENT_ANIMATION_MS = 300;
 const WHEEL_IDLE_MS = 80;
 const WHEEL_THRESHOLD = 55;
@@ -26,6 +32,7 @@ function mod(value: number, divisor: number): number {
 
 export function HeroSlider() {
   const { data, isPending } = useHeroSlides();
+  const origin = useCurrentOrigin();
 
   const slides = useMemo(() => data ?? [], [data]);
   const count = slides.length;
@@ -317,7 +324,6 @@ export function HeroSlider() {
 
   const activeSlide = slides[activeIndex];
   const contentSlide = slides[visibleContentIndex];
-
   const outgoingSlide = outgoingIndex === null ? null : slides[outgoingIndex];
 
   const activeBackdrop = getBackdropUrl(
@@ -336,11 +342,13 @@ export function HeroSlider() {
     .filter((item) => item !== null)
     .join(" · ");
 
-  const incomingTransform =
-    direction === 1 ? "translateX(22%)" : "translateX(-22%)";
+  const driftIn = direction === 1 ? DRIFT_PERCENT : -DRIFT_PERCENT;
+  const driftOut = -driftIn;
 
-  const outgoingTransform =
-    direction === 1 ? "translateX(-22%)" : "translateX(22%)";
+  const imageTransform = (offset: number) =>
+    `translateX(${offset}%) scale(${IMAGE_SCALE})`;
+
+  const imageTransition = `transform ${IMAGE_ANIMATION_MS}ms ${MOVE_EASING}, opacity ${IMAGE_ANIMATION_MS}ms ${FADE_EASING}`;
 
   const animationRunning = phase === "running";
 
@@ -348,7 +356,7 @@ export function HeroSlider() {
     <section
       aria-roledescription="carousel"
       aria-label="Рекомендуем"
-      className="relative overflow-hidden"
+      className="group/hero relative overflow-hidden"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
@@ -375,36 +383,35 @@ export function HeroSlider() {
         <div className="absolute inset-0 overflow-hidden bg-neutral-950">
           {outgoingBackdrop && phase !== "idle" && (
             <img
-              key={`outgoing-${outgoingSlide?.movieId}`}
+              key={`slide-${outgoingSlide?.titleId}`}
               src={outgoingBackdrop}
               alt=""
               draggable={false}
               style={{
-                transform: animationRunning
-                  ? outgoingTransform
-                  : "translateX(0)",
+                transform: imageTransform(animationRunning ? driftOut : 0),
                 opacity: 1,
+                transition: imageTransition,
               }}
-              className="absolute inset-0 size-full object-cover transition-[transform,opacity] duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:duration-0"
+              className="absolute inset-0 size-full object-cover motion-reduce:transition-none!"
             />
           )}
 
           {activeBackdrop && (
             <img
-              key={`incoming-${activeSlide.movieId}`}
+              key={`slide-${activeSlide.titleId}`}
               src={activeBackdrop}
               alt=""
               draggable={false}
               decoding="async"
               fetchPriority="high"
               style={{
-                transform:
-                  animationRunning || phase === "idle"
-                    ? "translateX(0)"
-                    : incomingTransform,
+                transform: imageTransform(
+                  animationRunning || phase === "idle" ? 0 : driftIn,
+                ),
                 opacity: animationRunning || phase === "idle" ? 1 : 0,
+                transition: imageTransition,
               }}
-              className="absolute inset-0 size-full object-cover transition-[transform,opacity] duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:duration-0"
+              className="absolute inset-0 size-full object-cover motion-reduce:transition-none!"
             />
           )}
 
@@ -435,7 +442,8 @@ export function HeroSlider() {
             </p>
 
             <Link
-              to={getTitlePath(contentSlide.titleType, contentSlide.movieId)}
+              to={getTitlePath(contentSlide.titleType, contentSlide.titleId)}
+              state={origin}
               draggable={false}
               tabIndex={contentVisible ? 0 : -1}
               className="mt-6 inline-block rounded-lg bg-white px-8 py-3 font-semibold text-black transition-colors hover:bg-neutral-200"
@@ -447,13 +455,28 @@ export function HeroSlider() {
       </div>
 
       {count > 1 && (
+        <>
+          <SliderArrow
+            direction="prev"
+            label="Предыдущий слайд"
+            onClick={() => startTransition(-1)}
+          />
+          <SliderArrow
+            direction="next"
+            label="Следующий слайд"
+            onClick={() => startTransition(1)}
+          />
+        </>
+      )}
+
+      {count > 1 && (
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 bottom-4 z-20 flex justify-center gap-2"
         >
           {slides.map((slide, i) => (
             <span
-              key={slide.movieId}
+              key={slide.titleId}
               className={`h-1.5 rounded-full transition-all duration-300 ${
                 i === activeIndex ? "w-6 bg-white" : "w-1.5 bg-white/40"
               }`}

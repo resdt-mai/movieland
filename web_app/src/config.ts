@@ -39,7 +39,7 @@ export const EPISODES_PART_SIZE = 50;
 
 export const HERO_SLIDES_COUNT = 6;
 export const HERO_AUTOPLAY_MS = 6000;
-export const TOP_MOVIES_COUNT = 10;
+export const TOP_TITLES_COUNT = 10;
 
 export const SEARCH_MIN_LENGTH = 2;
 export const SEARCH_RESULTS_COUNT = 8;

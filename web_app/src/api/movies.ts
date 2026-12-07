@@ -1,31 +1,11 @@
-import type {
-  Movie,
-  MoviePage,
-  MovieShelf,
-  MovieCard,
-  Genre,
-  TitleType,
-} from "../types/movie";
+import type { Movie } from "../types/title";
 import { ApiError, getJson } from "./http";
 import { toPlayers } from "./players";
 import type { PlayerDto } from "./players";
+import { toGenre } from "./titles";
+import type { GenreDto } from "./titles";
 
-const TITLES_PATH = "/titles";
 const MOVIES_PATH = "/movies";
-
-export interface GenreDto {
-  id: string;
-  name: string;
-}
-
-export interface MovieCardDto {
-  title_id: string;
-  title_type: TitleType;
-  name: string;
-  poster_path: string | null;
-  year: number | null;
-  genres: GenreDto[];
-}
 
 interface MovieDto {
   title_id: string;
@@ -46,79 +26,17 @@ interface MovieDto {
   players: PlayerDto[];
 }
 
-interface MovieCardsResponse {
-  cards: MovieCardDto[];
-  total: number;
-}
-
 interface MovieResponse {
   movie: MovieDto | null;
 }
 
-interface GetMovieCardsParams {
-  page: number;
-  pageSize: number;
-  genreId?: string;
-  signal?: AbortSignal;
-}
-
-export function toGenre(dto: GenreDto): Genre {
-  return { id: dto.id, name: dto.name };
-}
-
-export function toMovieCard(dto: MovieCardDto): MovieCard {
-  return {
-    movieId: dto.title_id,
-    titleType: dto.title_type,
-    title: dto.name,
-    posterPath: dto.poster_path,
-    year: dto.year,
-    genres: dto.genres.map(toGenre),
-  };
-}
-
-export async function getMovieCards({
-  page,
-  pageSize,
-  genreId,
-  signal,
-}: GetMovieCardsParams): Promise<MoviePage> {
-  const data = await getJson<MovieCardsResponse>(`${TITLES_PATH}/`, {
-    params: {
-      page,
-      page_size: pageSize,
-      ...(genreId ? { genre_id: genreId } : {}),
-    },
-    signal,
-  });
-
-  return {
-    cards: data.cards.map(toMovieCard),
-    total: data.total,
-  };
-}
-
-export async function getTopNCards(
-  n: number,
-  signal?: AbortSignal,
-): Promise<MovieShelf> {
-  const data = await getJson<{ cards: MovieCardDto[] }>(`${TITLES_PATH}/top`, {
-    params: { n },
-    signal,
-  });
-
-  return {
-    cards: data.cards.map(toMovieCard),
-  };
-}
-
 export async function getMovie(
-  movieId: string,
+  titleId: string,
   signal?: AbortSignal,
 ): Promise<Movie | null> {
   try {
     const data = await getJson<MovieResponse>(
-      `${MOVIES_PATH}/${encodeURIComponent(movieId)}`,
+      `${MOVIES_PATH}/${encodeURIComponent(titleId)}`,
       { signal },
     );
 
@@ -127,7 +45,7 @@ export async function getMovie(
     }
 
     return {
-      movieId: data.movie.title_id,
+      titleId: data.movie.title_id,
       title: data.movie.name,
       originalTitle: data.movie.original_name,
       overview: data.movie.overview,
@@ -145,26 +63,4 @@ export async function getMovie(
     }
     throw error;
   }
-}
-
-interface SearchMoviesParams {
-  query: string;
-  size: number;
-  signal?: AbortSignal;
-}
-
-export async function searchMovies({
-  query,
-  size,
-  signal,
-}: SearchMoviesParams): Promise<MovieCard[]> {
-  const data = await getJson<{ cards: MovieCardDto[] }>(
-    `${TITLES_PATH}/search`,
-    {
-      params: { request: query, response_size: size },
-      signal,
-    },
-  );
-
-  return data.cards.map(toMovieCard);
 }

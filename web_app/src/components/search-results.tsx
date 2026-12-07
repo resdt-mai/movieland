@@ -1,5 +1,5 @@
-import { useSearchMovies } from "../hooks/use-search-movies";
-import { MovieMiniCard } from "./movie-mini-card";
+import { useSearchTitles } from "../hooks/use-search-titles";
+import { TitleMiniCard } from "./title-mini-card";
 
 const PANEL_CLASS =
   "mx-auto max-w-3xl divide-y divide-white/5 overflow-hidden rounded-2xl bg-neutral-900/70 ring-1 ring-white/10";
@@ -10,7 +10,7 @@ interface SearchResultsProps {
 
 export function SearchResults({ query }: SearchResultsProps) {
   const { data, isPending, isError, isPlaceholderData, refetch } =
-    useSearchMovies(query);
+    useSearchTitles(query);
 
   if (isPending) {
     return (
@@ -57,9 +57,9 @@ export function SearchResults({ query }: SearchResultsProps) {
         isPlaceholderData ? "opacity-60" : ""
       }`}
     >
-      {data.map((movie) => (
-        <li key={movie.movieId}>
-          <MovieMiniCard movie={movie} />
+      {data.map((card) => (
+        <li key={card.titleId}>
+          <TitleMiniCard card={card} />
         </li>
       ))}
     </ul>

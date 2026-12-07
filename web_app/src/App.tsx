@@ -26,7 +26,7 @@ export default function App() {
               </Container>
             }
           />
-          <Route path="/movie/:movieId" element={<MoviePage />} />
+          <Route path="/movie/:titleId" element={<MoviePage />} />
           <Route path="/series/:titleId" element={<SeriesPage />} />
           <Route
             path="/series/:titleId/seasons/:season/episodes/:episode"

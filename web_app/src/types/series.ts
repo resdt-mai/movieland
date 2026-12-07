@@ -1,4 +1,4 @@
-import type { Genre, Player } from "./movie";
+import type { Genre, Player } from "./title";
 
 export type SeriesStatus = "RUNNING" | "COMPLETED";
 

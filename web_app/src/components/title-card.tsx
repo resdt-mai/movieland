@@ -1,24 +1,27 @@
 import { Link } from "react-router";
 
 import { POSTER_SIZES } from "../config";
+import { useCurrentOrigin } from "../hooks/use-origin";
 import { CARD_RADIUS_CLASS } from "../lib/grid";
 
 import { getPosterUrl } from "../lib/poster";
 import { getTitlePath } from "../lib/routes";
 import { PosterImage } from "./poster-image";
-import type { MovieCard as MovieCardData } from "../types/movie";
+import type { TitleCard as TitleCardData } from "../types/title";
 
-interface MovieCardProps {
-  movie: MovieCardData;
+interface TitleCardProps {
+  card: TitleCardData;
   rank?: number;
 }
 
-export function MovieCard({ movie, rank }: MovieCardProps) {
-  const posterUrl = getPosterUrl(movie.posterPath, POSTER_SIZES.card);
+export function TitleCard({ card, rank }: TitleCardProps) {
+  const origin = useCurrentOrigin();
+  const posterUrl = getPosterUrl(card.posterPath, POSTER_SIZES.card);
 
   return (
     <Link
-      to={getTitlePath(movie.titleType, movie.movieId)}
+      to={getTitlePath(card.titleType, card.titleId)}
+      state={origin}
       className="group relative block"
     >
       <div
@@ -50,10 +53,10 @@ export function MovieCard({ movie, rank }: MovieCardProps) {
       </div>
       <h2 className="mt-2 line-clamp-2 text-sm font-medium text-neutral-100">
         {rank !== undefined && <span className="sr-only">Место {rank}. </span>}
-        {movie.title}
+        {card.title}
       </h2>
-      {movie.year !== null && (
-        <p className="mt-0.5 text-xs text-neutral-400">{movie.year}</p>
+      {card.year !== null && (
+        <p className="mt-0.5 text-xs text-neutral-400">{card.year}</p>
       )}
     </Link>
   );

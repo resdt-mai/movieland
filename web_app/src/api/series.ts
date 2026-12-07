@@ -6,8 +6,8 @@ import type {
   SeriesStatus,
 } from "../types/series";
 import { getJson } from "./http";
-import { toGenre } from "./movies";
-import type { GenreDto } from "./movies";
+import { toGenre } from "./titles";
+import type { GenreDto } from "./titles";
 import { toPlayers } from "./players";
 import type { PlayerDto } from "./players";
 

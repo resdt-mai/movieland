@@ -1,12 +1,15 @@
 import { formatRuntime } from "../lib/format";
-import type { Movie } from "../types/movie";
+import type { OriginState } from "../lib/navigation";
+import type { Movie } from "../types/title";
 import { TitleDetails } from "./title-details";
 
 interface MovieDetailsProps {
   movie: Movie;
+  backTo: string;
+  backState?: OriginState;
 }
 
-export function MovieDetails({ movie }: MovieDetailsProps) {
+export function MovieDetails({ movie, backTo, backState }: MovieDetailsProps) {
   const facts: string[] = [];
   if (movie.year) {
     facts.push(String(movie.year));
@@ -25,6 +28,8 @@ export function MovieDetails({ movie }: MovieDetailsProps) {
       voteAverage={movie.voteAverage}
       genres={movie.genres}
       facts={facts}
+      backTo={backTo}
+      backState={backState}
     />
   );
 }

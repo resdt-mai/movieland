@@ -1,4 +1,4 @@
-import type { TitleType } from "../types/movie";
+import type { TitleType } from "../types/title";
 
 export function getTitlePath(titleType: TitleType, titleId: string): string {
   const id = encodeURIComponent(titleId);

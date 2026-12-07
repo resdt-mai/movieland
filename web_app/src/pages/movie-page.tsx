@@ -5,6 +5,7 @@ import { Container } from "../components/container";
 import { MovieDetails } from "../components/movie-details";
 import { PlayerSection } from "../components/player-section";
 import { SITE_NAME } from "../config";
+import { useIncomingOrigin } from "../hooks/use-origin";
 import { useMovie } from "../hooks/use-movie";
 
 function MovieSkeleton() {
@@ -25,12 +26,13 @@ function MovieSkeleton() {
 }
 
 export function MoviePage() {
-  const { movieId = "" } = useParams();
-  const { data: movie, isPending, isError, refetch } = useMovie(movieId);
+  const { titleId = "" } = useParams();
+  const { data: movie, isPending, isError, refetch } = useMovie(titleId);
+  const origin = useIncomingOrigin();
 
   useEffect(() => {
     window.scrollTo(0, 0);
-  }, [movieId]);
+  }, [titleId]);
 
   if (isPending) {
     return <MovieSkeleton />;
@@ -68,10 +70,10 @@ export function MoviePage() {
   return (
     <>
       <title>{`${movie.title} — ${SITE_NAME}`}</title>
-      <MovieDetails movie={movie} />
+      <MovieDetails movie={movie} backTo={origin ?? "/movies"} />
       <PlayerSection
-        key={movie.movieId}
-        movieTitle={movie.title}
+        key={movie.titleId}
+        title={movie.title}
         players={movie.players}
       />
     </>

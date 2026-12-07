@@ -1,7 +1,7 @@
-import type { Genre } from "../types/movie";
+import type { Genre } from "../types/title";
 import { getJson } from "./http";
-import type { GenreDto } from "./movies";
-import { toGenre } from "./movies";
+import type { GenreDto } from "./titles";
+import { toGenre } from "./titles";
 
 const GENRES_PATH = "/genres";
 

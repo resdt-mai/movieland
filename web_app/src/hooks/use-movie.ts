@@ -2,9 +2,9 @@ import { useQuery } from "@tanstack/react-query";
 
 import { getMovie } from "../api/movies";
 
-export function useMovie(movieId: string) {
+export function useMovie(titleId: string) {
   return useQuery({
-    queryKey: ["movie", movieId],
-    queryFn: ({ signal }) => getMovie(movieId, signal),
+    queryKey: ["movie", titleId],
+    queryFn: ({ signal }) => getMovie(titleId, signal),
   });
 }

@@ -16,8 +16,6 @@ x-server-service: &server-service
 
 services:
   web-app:
-    volumes:
-      - tmdb_cache:/var/cache/nginx/tmdb
     depends_on:
       - server
 
@@ -33,6 +31,3 @@ services:
     environment: *db-env
     entrypoint: ""
     command: alembic upgrade head
-
-volumes:
-  tmdb_cache:

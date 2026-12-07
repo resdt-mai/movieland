@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { capitalize } from "../lib/format";
 import { getGenreGradient } from "../lib/genre-color";
 import { CARD_RADIUS_CLASS } from "../lib/grid";
-import type { Genre } from "../types/movie";
+import type { Genre } from "../types/title";
 
 interface GenreCardProps {
   genre: Genre;

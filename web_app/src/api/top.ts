@@ -1,8 +1,8 @@
-import { TOP_MOVIES_COUNT } from "../config";
-import type { MovieCard } from "../types/movie";
-import { getTopNCards } from "./movies";
+import { TOP_TITLES_COUNT } from "../config";
+import type { TitleCard } from "../types/title";
+import { getTopNCards } from "./titles";
 
-export async function getTopMovies(signal?: AbortSignal): Promise<MovieCard[]> {
-  const page = await getTopNCards(TOP_MOVIES_COUNT, signal);
+export async function getTopTitles(signal?: AbortSignal): Promise<TitleCard[]> {
+  const page = await getTopNCards(TOP_TITLES_COUNT, signal);
   return page.cards;
 }

@@ -1,27 +1,30 @@
 import { Link } from "react-router";
 
 import { POSTER_SIZES } from "../config";
+import { useCurrentOrigin } from "../hooks/use-origin";
 import { getPosterUrl } from "../lib/poster";
 import { getTitlePath } from "../lib/routes";
 import { PosterImage } from "./poster-image";
-import type { MovieCard } from "../types/movie";
+import type { TitleCard } from "../types/title";
 
-interface MovieMiniCardProps {
-  movie: MovieCard;
+interface TitleMiniCardProps {
+  card: TitleCard;
 }
 
-export function MovieMiniCard({ movie }: MovieMiniCardProps) {
-  const posterUrl = getPosterUrl(movie.posterPath, POSTER_SIZES.thumb);
+export function TitleMiniCard({ card }: TitleMiniCardProps) {
+  const origin = useCurrentOrigin();
+  const posterUrl = getPosterUrl(card.posterPath, POSTER_SIZES.thumb);
   const meta = [
-    movie.year,
-    ...movie.genres.slice(0, 3).map((genre) => genre.name),
+    card.year,
+    ...card.genres.slice(0, 3).map((genre) => genre.name),
   ]
     .filter((item) => item !== null)
     .join(" · ");
 
   return (
     <Link
-      to={getTitlePath(movie.titleType, movie.movieId)}
+      to={getTitlePath(card.titleType, card.titleId)}
+      state={origin}
       className="group flex items-center gap-4 px-4 py-3 transition-colors hover:bg-white/5"
     >
       <div className="aspect-2/3 w-11 shrink-0 overflow-hidden rounded bg-neutral-800">
@@ -35,7 +38,7 @@ export function MovieMiniCard({ movie }: MovieMiniCardProps) {
       </div>
       <div className="min-w-0 flex-1">
         <h2 className="truncate text-base font-medium text-neutral-100">
-          {movie.title}
+          {card.title}
         </h2>
         {meta && (
           <p className="mt-0.5 truncate text-sm text-neutral-400">{meta}</p>

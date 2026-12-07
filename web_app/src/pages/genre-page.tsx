@@ -2,6 +2,7 @@ import { Link, useParams } from "react-router";
 
 import { Container } from "../components/container";
 import { PagedCatalog } from "../components/paged-catalog";
+import { BackButton } from "../components/back-button";
 import { useGenres } from "../hooks/use-genres";
 import { capitalize } from "../lib/format";
 
@@ -50,6 +51,9 @@ export function GenrePage() {
 
   return (
     <Container className="py-8">
+      <div className="mb-4">
+        <BackButton to="/search" />
+      </div>
       <h1 className="mb-6 text-3xl font-bold">{capitalize(genre.name)}</h1>
       <PagedCatalog
         key={genre.id}

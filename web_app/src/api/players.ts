@@ -1,4 +1,4 @@
-import type { Player } from "../types/movie";
+import type { Player } from "../types/title";
 
 const DEFAULT_PLAYER_TITLE = "Основной плеер";
 
