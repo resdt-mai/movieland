@@ -431,7 +431,7 @@ export function HeroSlider() {
               </p>
             )}
 
-            <h2 className="mt-2 line-clamp-2 text-4xl font-bold tracking-tight sm:text-6xl">
+            <h2 className="mt-2 line-clamp-2 text-3xl font-bold tracking-tight sm:text-5xl">
               {contentSlide.title}
             </h2>
 
@@ -459,14 +459,14 @@ export function HeroSlider() {
             label="Предыдущий слайд"
             onClick={() => startTransition(-1)}
             variant="hero"
-            className={`${ARROW_CLASS} left-4 sm:left-6`}
+            className={`${ARROW_CLASS} left-2 sm:left-3`}
           />
           <SliderArrow
             direction="next"
             label="Следующий слайд"
             onClick={() => startTransition(1)}
             variant="hero"
-            className={`${ARROW_CLASS} right-4 sm:right-6`}
+            className={`${ARROW_CLASS} right-2 sm:right-3`}
           />
 
           <div
