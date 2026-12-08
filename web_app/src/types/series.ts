@@ -28,6 +28,7 @@ export interface Series {
 export interface EpisodeListItem {
   number: number;
   name: string | null;
+  overview: string | null;
   stillPath: string | null;
   airDate: string | null;
   runtime: number | null;

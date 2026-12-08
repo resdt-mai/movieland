@@ -52,7 +52,7 @@ export function GenrePage() {
   return (
     <Container className="py-8">
       <div className="mb-4">
-        <BackButton to="/search" />
+        <BackButton to="/search" label="Поиск" />
       </div>
       <h1 className="mb-6 text-3xl font-bold">{capitalize(genre.name)}</h1>
       <PagedCatalog

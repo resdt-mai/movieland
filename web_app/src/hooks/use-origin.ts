@@ -1,13 +1,19 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { useLocation } from "react-router";
 
-import { readOrigin } from "../lib/navigation";
-import type { OriginState } from "../lib/navigation";
+import { getPageLabel, readOrigin } from "../lib/navigation";
+import type { Origin, OriginState } from "../lib/navigation";
 
 export function useCurrentOrigin(): OriginState {
   const { pathname, search } = useLocation();
-  return { from: `${pathname}${search}` };
+  const queryClient = useQueryClient();
+
+  return {
+    from: `${pathname}${search}`,
+    fromLabel: getPageLabel(pathname, queryClient),
+  };
 }
 
-export function useIncomingOrigin(): string | undefined {
+export function useIncomingOrigin(): Origin | undefined {
   return readOrigin(useLocation().state);
 }

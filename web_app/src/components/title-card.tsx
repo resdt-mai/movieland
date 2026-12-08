@@ -6,6 +6,7 @@ import { CARD_RADIUS_CLASS } from "../lib/grid";
 
 import { getPosterUrl } from "../lib/poster";
 import { getTitlePath } from "../lib/routes";
+import { CornerNumber } from "./corner-number";
 import { PosterImage } from "./poster-image";
 import type { TitleCard as TitleCardData } from "../types/title";
 
@@ -34,29 +35,18 @@ export function TitleCard({ card, rank }: TitleCardProps) {
               Постера нет
             </div>
           }
-          className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
+          className="h-full w-full object-cover"
         />
-        {rank !== undefined && (
-          <>
-            <div
-              aria-hidden="true"
-              className="absolute inset-x-0 bottom-0 h-1/3 bg-linear-to-t from-black/80 to-transparent"
-            />
-            <span
-              aria-hidden="true"
-              className="absolute top-1 left-2 text-6xl leading-none font-black text-white drop-shadow-lg"
-            >
-              {rank}
-            </span>
-          </>
-        )}
+        {rank !== undefined && <CornerNumber value={rank} size="poster" />}
       </div>
-      <h2 className="mt-2 line-clamp-2 text-sm font-medium text-neutral-100">
+      <h2 className="mt-1.5 line-clamp-2 text-xs font-medium text-neutral-100 sm:mt-2 sm:text-sm">
         {rank !== undefined && <span className="sr-only">Место {rank}. </span>}
         {card.title}
       </h2>
       {card.year !== null && (
-        <p className="mt-0.5 text-xs text-neutral-400">{card.year}</p>
+        <p className="mt-0.5 text-[11px] text-neutral-400 sm:text-xs">
+          {card.year}
+        </p>
       )}
     </Link>
   );

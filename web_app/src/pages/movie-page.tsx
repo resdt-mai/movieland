@@ -70,7 +70,11 @@ export function MoviePage() {
   return (
     <>
       <title>{`${movie.title} — ${SITE_NAME}`}</title>
-      <MovieDetails movie={movie} backTo={origin ?? "/movies"} />
+      <MovieDetails
+        movie={movie}
+        backTo={origin?.path ?? "/movies"}
+        backLabel={origin?.label ?? "Каталог"}
+      />
       <PlayerSection
         key={movie.titleId}
         title={movie.title}

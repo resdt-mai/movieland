@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { Link, useParams } from "react-router";
 
 import { Container } from "../components/container";
-import { EpisodeBrowser } from "../components/episode-browser";
+import { SeasonsShelf } from "../components/seasons-shelf";
 import { TitleDetails } from "../components/title-details";
 import { SITE_NAME } from "../config";
 import { useSeries } from "../hooks/use-series";
@@ -95,12 +95,14 @@ export function SeriesPage() {
         voteAverage={series.voteAverage}
         genres={series.genres}
         facts={facts}
-        backTo={origin ?? "/movies"}
+        backTo={origin?.path ?? "/movies"}
+        backLabel={origin?.label ?? "Каталог"}
       />
-      <EpisodeBrowser
+      <SeasonsShelf
         key={series.titleId}
         titleId={series.titleId}
         seasons={series.seasons}
+        origin={origin}
       />
     </>
   );

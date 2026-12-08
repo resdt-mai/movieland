@@ -47,3 +47,14 @@ export function pluralize(
   }
   return forms[2];
 }
+
+const GENERIC_SEASON_NAME = /^(сезон|season)\s*\d+$/i;
+
+export function seasonLabel(number: number): string {
+  return number === 0 ? "Спецвыпуски" : `Сезон ${number}`;
+}
+
+export function seasonCustomName(name: string | null): string | null {
+  const trimmed = name?.trim() ?? "";
+  return trimmed !== "" && !GENERIC_SEASON_NAME.test(trimmed) ? trimmed : null;
+}

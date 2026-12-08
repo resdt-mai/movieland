@@ -6,10 +6,16 @@ import { TitleDetails } from "./title-details";
 interface MovieDetailsProps {
   movie: Movie;
   backTo: string;
+  backLabel?: string;
   backState?: OriginState;
 }
 
-export function MovieDetails({ movie, backTo, backState }: MovieDetailsProps) {
+export function MovieDetails({
+  movie,
+  backTo,
+  backLabel,
+  backState,
+}: MovieDetailsProps) {
   const facts: string[] = [];
   if (movie.year) {
     facts.push(String(movie.year));
@@ -29,6 +35,7 @@ export function MovieDetails({ movie, backTo, backState }: MovieDetailsProps) {
       genres={movie.genres}
       facts={facts}
       backTo={backTo}
+      backLabel={backLabel}
       backState={backState}
     />
   );

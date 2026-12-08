@@ -9,13 +9,15 @@ import { Container } from "./container";
 interface TitleDetailsProps {
   title: string;
   originalTitle: string;
-  overview: string | null;
+  overview?: string | null;
+  subtitle?: string;
   posterPath: string | null;
   isAdult: boolean;
   voteAverage: number | null;
   genres: Genre[];
   facts: string[];
   backTo: string;
+  backLabel?: string;
   backState?: OriginState;
 }
 
@@ -36,17 +38,21 @@ export function TitleDetails({
   title,
   originalTitle,
   overview,
+  subtitle,
   posterPath,
   isAdult,
   voteAverage,
   genres,
   facts,
   backTo,
+  backLabel,
   backState,
 }: TitleDetailsProps) {
   const backdropUrl = getPosterUrl(posterPath, POSTER_SIZES.card);
   const posterUrl = getPosterUrl(posterPath, POSTER_SIZES.detail);
-  const showOriginalTitle = originalTitle !== "" && originalTitle !== title;
+  const secondLine =
+    subtitle ??
+    (originalTitle !== "" && originalTitle !== title ? originalTitle : null);
   const rating =
     voteAverage !== null && voteAverage > 0 ? formatRating(voteAverage) : null;
 
@@ -62,7 +68,7 @@ export function TitleDetails({
       <div className="absolute inset-0 -z-10 bg-linear-to-t from-neutral-950 via-neutral-950/50 to-neutral-950/70" />
 
       <Container className="pt-4">
-        <BackButton to={backTo} state={backState} />
+        <BackButton to={backTo} state={backState} label={backLabel} />
       </Container>
 
       <Container className="flex flex-col items-center gap-8 pt-6 pb-12 md:flex-row md:items-start md:gap-12 md:pt-8 md:pb-16">
@@ -84,8 +90,8 @@ export function TitleDetails({
           <h1 className="text-3xl font-bold tracking-tight sm:text-5xl">
             {title}
           </h1>
-          {showOriginalTitle && (
-            <p className="mt-2 text-lg text-neutral-400">{originalTitle}</p>
+          {secondLine && (
+            <p className="mt-2 text-lg text-neutral-400">{secondLine}</p>
           )}
 
           <div className="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-sm text-neutral-300 md:justify-start">
@@ -122,9 +128,11 @@ export function TitleDetails({
             </ul>
           )}
 
-          <p className="mt-6 text-base leading-relaxed text-neutral-200">
-            {overview ?? "Описание отсутствует."}
-          </p>
+          {overview !== undefined && (
+            <p className="mt-6 text-base leading-relaxed text-neutral-200">
+              {overview ?? "Описание отсутствует."}
+            </p>
+          )}
         </div>
       </Container>
     </section>

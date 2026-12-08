@@ -41,6 +41,7 @@ interface SeriesDto {
 interface EpisodeListItemDto {
   number: number;
   name: string | null;
+  overview?: string | null;
   still_path: string | null;
   air_date: string | null;
   runtime: number | null;
@@ -64,6 +65,7 @@ function toEpisodeListItem(dto: EpisodeListItemDto): EpisodeListItem {
   return {
     number: dto.number,
     name: dto.name,
+    overview: dto.overview ?? null,
     stillPath: dto.still_path,
     airDate: dto.air_date,
     runtime: dto.runtime,

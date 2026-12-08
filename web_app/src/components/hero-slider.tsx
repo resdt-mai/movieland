@@ -11,13 +11,15 @@ import { getTitlePath } from "../lib/routes";
 import { Container } from "./container";
 import { SliderArrow } from "./slider-arrow";
 
+const ARROW_CLASS =
+  "absolute top-1/2 -translate-y-1/2 opacity-0 group-hover/hero:opacity-100 group-has-[:focus-visible]/hero:opacity-100 focus-visible:opacity-100";
+
 const HERO_HEIGHT = "h-[min(80svh,52rem)] min-h-[26rem]";
 
 const IMAGE_ANIMATION_MS = 900;
-const DRIFT_PERCENT = 10;
-const IMAGE_SCALE = 1.2;
-const MOVE_EASING = "cubic-bezier(0.22, 1, 0.36, 1)";
-const FADE_EASING = "cubic-bezier(0.4, 0, 0.2, 1)";
+const DRIFT_PERCENT = 20;
+const IMAGE_SCALE = 1.4;
+const EASING = "cubic-bezier(0.32, 0.72, 0, 1)";
 const CONTENT_ANIMATION_MS = 300;
 const WHEEL_IDLE_MS = 80;
 const WHEEL_THRESHOLD = 55;
@@ -44,6 +46,9 @@ export function HeroSlider() {
   const [phase, setPhase] = useState<TransitionPhase>("idle");
   const [contentVisible, setContentVisible] = useState(true);
   const [paused, setPaused] = useState(false);
+  const [reducedMotion] = useState(
+    () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
 
   const activeIndex = count > 0 ? mod(index, count) : 0;
   const visibleContentIndex = count > 0 ? mod(contentIndex, count) : 0;
@@ -66,13 +71,20 @@ export function HeroSlider() {
   const unlockTimerRef = useRef<number | undefined>(undefined);
 
   const startTransition = useCallback(
-    (nextDirection: Direction) => {
+    (nextDirection: Direction, targetIndex?: number) => {
       if (count < 2 || lockedRef.current) {
         return;
       }
 
       const currentIndex = mod(indexRef.current, count);
-      const nextIndex = mod(currentIndex + nextDirection, count);
+      const nextIndex =
+        targetIndex === undefined
+          ? mod(currentIndex + nextDirection, count)
+          : mod(targetIndex, count);
+
+      if (nextIndex === currentIndex) {
+        return;
+      }
 
       lockedRef.current = true;
       indexRef.current = nextIndex;
@@ -244,24 +256,6 @@ export function HeroSlider() {
     };
   }, [count, startTransition]);
 
-  useEffect(() => {
-    if (count < 2 || paused || phase !== "idle") {
-      return;
-    }
-
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      return;
-    }
-
-    const timer = window.setInterval(() => {
-      startTransition(1);
-    }, HERO_AUTOPLAY_MS);
-
-    return () => {
-      window.clearInterval(timer);
-    };
-  }, [count, paused, phase, activeIndex, startTransition]);
-
   const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
     if (
       lockedRef.current ||
@@ -296,6 +290,10 @@ export function HeroSlider() {
     }
 
     startTransition(deltaX < 0 ? 1 : -1);
+  };
+
+  const goTo = (target: number) => {
+    startTransition(target > activeIndex ? 1 : -1, target);
   };
 
   const handlePointerCancel = () => {
@@ -348,7 +346,7 @@ export function HeroSlider() {
   const imageTransform = (offset: number) =>
     `translateX(${offset}%) scale(${IMAGE_SCALE})`;
 
-  const imageTransition = `transform ${IMAGE_ANIMATION_MS}ms ${MOVE_EASING}, opacity ${IMAGE_ANIMATION_MS}ms ${FADE_EASING}`;
+  const imageTransition = `transform ${IMAGE_ANIMATION_MS}ms ${EASING}, opacity ${IMAGE_ANIMATION_MS}ms ${EASING}`;
 
   const animationRunning = phase === "running";
 
@@ -460,29 +458,58 @@ export function HeroSlider() {
             direction="prev"
             label="Предыдущий слайд"
             onClick={() => startTransition(-1)}
+            variant="hero"
+            className={`${ARROW_CLASS} left-4 sm:left-6`}
           />
           <SliderArrow
             direction="next"
             label="Следующий слайд"
             onClick={() => startTransition(1)}
+            variant="hero"
+            className={`${ARROW_CLASS} right-4 sm:right-6`}
           />
-        </>
-      )}
 
-      {count > 1 && (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-4 z-20 flex justify-center gap-2"
-        >
-          {slides.map((slide, i) => (
-            <span
-              key={slide.titleId}
-              className={`h-1.5 rounded-full transition-all duration-300 ${
-                i === activeIndex ? "w-6 bg-white" : "w-1.5 bg-white/40"
-              }`}
-            />
-          ))}
-        </div>
+          <div
+            role="group"
+            aria-label="Выбор слайда"
+            className="absolute inset-x-0 bottom-2 z-20 flex justify-center"
+          >
+            {slides.map((slide, i) => {
+              const isActive = i === activeIndex;
+
+              return (
+                <button
+                  key={slide.titleId}
+                  type="button"
+                  aria-label={`Слайд ${i + 1}: ${slide.title}`}
+                  aria-current={isActive ? "true" : undefined}
+                  onClick={() => goTo(i)}
+                  className="group/dot flex h-6 cursor-pointer items-center px-1 focus-visible:outline-none"
+                >
+                  <span
+                    className={`relative block h-1.5 overflow-hidden rounded-full transition-[width,background-color] duration-300 group-focus-visible/dot:ring-2 group-focus-visible/dot:ring-white ${
+                      isActive
+                        ? `w-8 ${reducedMotion ? "bg-white" : "bg-white/30"}`
+                        : "w-1.5 bg-white/40 group-hover/dot:bg-white/70"
+                    }`}
+                  >
+                    {isActive && !reducedMotion && phase === "idle" && (
+                      <span
+                        key={activeIndex}
+                        onAnimationEnd={() => startTransition(1)}
+                        style={{
+                          animation: `hero-progress ${HERO_AUTOPLAY_MS}ms linear forwards`,
+                          animationPlayState: paused ? "paused" : "running",
+                        }}
+                        className="absolute inset-0 origin-left rounded-full bg-white"
+                      />
+                    )}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </>
       )}
     </section>
   );

@@ -13,19 +13,19 @@ export function BackButton({ to, state, label = "Назад" }: BackButtonProps)
     <Link
       to={to}
       state={state}
-      className="inline-flex h-10 max-w-full items-center gap-1 rounded-full bg-neutral-900/70 pr-4 pl-2.5 text-sm font-medium text-white ring-1 ring-white/15 backdrop-blur-sm transition-colors hover:bg-neutral-800/80"
+      className="inline-flex max-w-full items-center gap-2 rounded-md py-1 pr-2 text-base font-medium text-neutral-400 transition-colors hover:text-neutral-200 focus-visible:text-neutral-200 focus-visible:ring-2 focus-visible:ring-white/50 focus-visible:outline-none"
     >
       <svg
-        viewBox="0 0 24 24"
+        viewBox="0 0 12 20"
         fill="none"
         stroke="currentColor"
-        strokeWidth={2}
+        strokeWidth={2.25}
         strokeLinecap="round"
         strokeLinejoin="round"
         aria-hidden="true"
-        className="size-5 shrink-0"
+        className="h-5 w-3 shrink-0"
       >
-        <path d="M15 19l-7-7 7-7" />
+        <path d="M9.5 2.5L2.5 10l7 7.5" />
       </svg>
       <span className="truncate">{label}</span>
     </Link>

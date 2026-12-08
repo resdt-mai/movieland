@@ -19,9 +19,9 @@ export function GenreCard({ genre, index }: GenreCardProps) {
       <div
         aria-hidden="true"
         style={{ backgroundImage: getGenreGradient(index) }}
-        className="absolute inset-0 transition-transform duration-200 group-hover:scale-105"
+        className="absolute inset-0"
       />
-      <span className="relative p-3 text-base font-semibold text-balance text-white">
+      <span className="relative p-2.5 text-sm font-semibold text-balance text-white sm:p-3 sm:text-base">
         {capitalize(genre.name)}
       </span>
     </Link>

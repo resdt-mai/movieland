@@ -1,36 +1,23 @@
 import { useEffect, useRef } from "react";
-import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
+import { Link, useNavigate } from "react-router";
 
 import { EPISODES_PART_SIZE, STILL_SIZES } from "../config";
 import { useSeasonEpisodes } from "../hooks/use-season-episodes";
-import { formatDate, formatRuntime, pluralize } from "../lib/format";
-import { makeOriginState, readOrigin } from "../lib/navigation";
+import { formatDate, formatRuntime } from "../lib/format";
+import { makeOriginState } from "../lib/navigation";
+import type { Origin } from "../lib/navigation";
 import { getStillUrl } from "../lib/poster";
 import { getEpisodePath } from "../lib/routes";
-import type { EpisodeListItem, SeasonSummary } from "../types/series";
-import { Container } from "./container";
+import type { EpisodeListItem } from "../types/series";
+import { CornerNumber } from "./corner-number";
 import { PosterImage } from "./poster-image";
 
 const PILL_BASE =
-  "inline-flex shrink-0 items-center justify-center rounded-md transition-colors";
+  "inline-flex shrink-0 items-center justify-center rounded-full transition-colors";
 const PILL_IDLE = "bg-neutral-800 hover:bg-neutral-700";
 const PILL_ACTIVE = "bg-white font-semibold text-black";
-const SIZE_NORMAL = "h-10 min-w-10 px-3 text-sm";
-const SIZE_SMALL = "h-8 min-w-8 px-2.5 text-xs";
-
-const GENERIC_SEASON_NAME = /^(сезон|season)\s*\d+$/i;
-
-function seasonLabel(season: SeasonSummary): string {
-  return season.number === 0 ? "Спецвыпуски" : `Сезон ${season.number}`;
-}
-
-function parseInteger(value: string | null, min: number): number | null {
-  if (value === null) {
-    return null;
-  }
-  const parsed = Number(value);
-  return Number.isInteger(parsed) && parsed >= min ? parsed : null;
-}
+const SIZE_NORMAL = "h-10 min-w-10 px-4 text-sm";
+const SIZE_SMALL = "h-8 min-w-8 px-3.5 text-xs";
 
 function partLabel(items: EpisodeListItem[]): string {
   const first = items[0].number;
@@ -48,10 +35,9 @@ interface PillRowProps {
   ariaLabel: string;
   items: PillItem[];
   onSelect: (key: number) => void;
-  small?: boolean;
 }
 
-function PillRow({ ariaLabel, items, onSelect, small = false }: PillRowProps) {
+function PillRow({ ariaLabel, items, onSelect }: PillRowProps) {
   const ref = useRef<HTMLElement>(null);
   const activeKey = items.find((item) => item.active)?.key;
 
@@ -81,7 +67,7 @@ function PillRow({ ariaLabel, items, onSelect, small = false }: PillRowProps) {
           type="button"
           aria-current={item.active ? "true" : undefined}
           onClick={() => onSelect(item.key)}
-          className={`${PILL_BASE} ${small ? SIZE_SMALL : SIZE_NORMAL} ${
+          className={`${PILL_BASE} ${SIZE_SMALL} ${
             item.active ? PILL_ACTIVE : PILL_IDLE
           }`}
         >
@@ -108,7 +94,7 @@ function PlayIcon({ className }: { className: string }) {
 interface EpisodeCardProps {
   episode: EpisodeListItem;
   to: string;
-  origin: string | undefined;
+  origin: Origin | undefined;
 }
 
 function EpisodeCard({ episode, to, origin }: EpisodeCardProps) {
@@ -130,7 +116,7 @@ function EpisodeCard({ episode, to, origin }: EpisodeCardProps) {
               <PlayIcon className="size-8" />
             </div>
           }
-          className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
+          className="size-full object-cover"
         />
         <div
           aria-hidden="true"
@@ -138,9 +124,7 @@ function EpisodeCard({ episode, to, origin }: EpisodeCardProps) {
         >
           <PlayIcon className="size-10 text-white drop-shadow-lg" />
         </div>
-        <span className="absolute top-2 left-2 rounded-md bg-black/60 px-1.5 py-0.5 text-xs font-semibold text-white backdrop-blur-sm">
-          {episode.number}
-        </span>
+        <CornerNumber value={episode.number} size="still" />
       </div>
       <h3 className="mt-2 line-clamp-2 text-sm font-medium text-neutral-100">
         {episode.name ?? `Серия ${episode.number}`}
@@ -154,11 +138,11 @@ interface SeasonEpisodesProps {
   titleId: string;
   seasonNumber: number;
   part: number;
-  origin: string | undefined;
+  origin: Origin | undefined;
   onPartChange: (part: number) => void;
 }
 
-function SeasonEpisodes({
+export function SeasonEpisodes({
   titleId,
   seasonNumber,
   part,
@@ -221,7 +205,7 @@ function SeasonEpisodes({
       index * EPISODES_PART_SIZE,
       (index + 1) * EPISODES_PART_SIZE,
     );
-    return { number: index + 1, label: partLabel(items), items };
+    return { number: index + 1, label: partLabel(items) };
   });
 
   const openEpisode = (episodeNumber: number) => {
@@ -244,7 +228,6 @@ function SeasonEpisodes({
         <div className="space-y-3">
           <PillRow
             ariaLabel="Диапазоны серий"
-            small
             items={parts.map((item) => ({
               key: item.number,
               label: item.label,
@@ -252,26 +235,35 @@ function SeasonEpisodes({
             }))}
             onSelect={onPartChange}
           />
-          <select
-            aria-label="Перейти к серии"
-            value=""
-            onChange={(event) => openEpisode(Number(event.target.value))}
-            className="h-10 max-w-full rounded-md bg-neutral-800 px-3 text-sm text-white outline-none focus:ring-2 focus:ring-white/50"
-          >
-            <option value="" disabled>
-              Перейти к серии…
-            </option>
-            {parts.map((item) => (
-              <optgroup key={item.number} label={item.label}>
-                {item.items.map((episode) => (
-                  <option key={episode.number} value={episode.number}>
-                    {episode.number}.{" "}
-                    {episode.name ?? `Серия ${episode.number}`}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
-          </select>
+          <div className="relative w-full sm:w-80">
+            <select
+              aria-label="Перейти к серии"
+              value=""
+              onChange={(event) => openEpisode(Number(event.target.value))}
+              className="h-11 w-full cursor-pointer appearance-none rounded-full bg-neutral-800 pr-11 pl-5 text-sm text-white [color-scheme:dark] ring-1 ring-white/10 transition-colors outline-none hover:bg-neutral-700 focus-visible:ring-2 focus-visible:ring-white/50"
+            >
+              <option value="" disabled>
+                Перейти к серии…
+              </option>
+              {data.map((episode) => (
+                <option key={episode.number} value={episode.number}>
+                  {episode.number}. {episode.name ?? `Серия ${episode.number}`}
+                </option>
+              ))}
+            </select>
+            <svg
+              viewBox="0 0 20 12"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2.5}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+              className="pointer-events-none absolute top-1/2 right-4 h-3 w-5 -translate-y-1/2 text-neutral-400"
+            >
+              <path d="M3 2.5l7 7 7-7" />
+            </svg>
+          </div>
         </div>
       )}
 
@@ -316,85 +308,5 @@ function SeasonEpisodes({
         </div>
       )}
     </div>
-  );
-}
-
-interface EpisodeBrowserProps {
-  titleId: string;
-  seasons: SeasonSummary[];
-}
-
-export function EpisodeBrowser({ titleId, seasons }: EpisodeBrowserProps) {
-  const location = useLocation();
-  const [searchParams, setSearchParams] = useSearchParams();
-  const origin = readOrigin(location.state);
-
-  if (seasons.length === 0) {
-    return (
-      <Container className="py-8">
-        <p className="text-center text-neutral-400">
-          Для этого сериала пока нет доступных серий.
-        </p>
-      </Container>
-    );
-  }
-
-  const requestedSeason = parseInteger(searchParams.get("season"), 0);
-  const season =
-    seasons.find((item) => item.number === requestedSeason) ??
-    seasons.find((item) => item.number > 0) ??
-    seasons[0];
-  const part = parseInteger(searchParams.get("part"), 1) ?? 1;
-
-  const update = (seasonNumber: number, nextPart: number) => {
-    const next = new URLSearchParams();
-    next.set("season", String(seasonNumber));
-    if (nextPart > 1) {
-      next.set("part", String(nextPart));
-    }
-    setSearchParams(next, { replace: true, state: location.state });
-  };
-
-  const info = [
-    seasonLabel(season),
-    season.name && !GENERIC_SEASON_NAME.test(season.name.trim())
-      ? season.name
-      : null,
-    `${season.episodeCount} ${pluralize(season.episodeCount, ["серия", "серии", "серий"])}`,
-  ]
-    .filter((item) => item !== null)
-    .join(" · ");
-
-  return (
-    <section aria-labelledby="episodes-title" className="py-8">
-      <Container className="space-y-4">
-        <h2 id="episodes-title" className="text-2xl font-bold">
-          Серии
-        </h2>
-
-        {seasons.length > 1 && (
-          <PillRow
-            ariaLabel="Сезоны"
-            items={seasons.map((item) => ({
-              key: item.number,
-              label: seasonLabel(item),
-              active: item.number === season.number,
-            }))}
-            onSelect={(number) => update(number, 1)}
-          />
-        )}
-
-        <p className="text-sm text-neutral-400">{info}</p>
-
-        <SeasonEpisodes
-          key={season.number}
-          titleId={titleId}
-          seasonNumber={season.number}
-          part={part}
-          origin={origin}
-          onPartChange={(nextPart) => update(season.number, nextPart)}
-        />
-      </Container>
-    </section>
   );
 }

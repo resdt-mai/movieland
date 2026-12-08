@@ -10,7 +10,8 @@ import { useIncomingOrigin } from "../hooks/use-origin";
 import { useSeasonEpisodes } from "../hooks/use-season-episodes";
 import { useSeries } from "../hooks/use-series";
 import { makeOriginState } from "../lib/navigation";
-import { getEpisodePath, getSeriesPath } from "../lib/routes";
+import { seasonLabel } from "../lib/format";
+import { getEpisodePath, getSeasonPath, getSeriesPath } from "../lib/routes";
 import type { EpisodeListItem } from "../types/series";
 
 const NAV_BASE =
@@ -75,7 +76,7 @@ function EpisodeView({
   const next: EpisodeListItem | undefined =
     episodes && index >= 0 ? episodes[index + 1] : undefined;
   const part = index >= 0 ? Math.floor(index / EPISODES_PART_SIZE) + 1 : 1;
-  const backPath = getSeriesPath(titleId, seasonNumber, part);
+  const backPath = getSeasonPath(titleId, seasonNumber, part);
 
   if (isPending) {
     return (
@@ -110,7 +111,7 @@ function EpisodeView({
   const heading =
     seasonNumber === 0
       ? `Спецвыпуски, серия ${episodeNumber}`
-      : `Сезон ${seasonNumber}, серия ${episodeNumber}`;
+      : `${seasonLabel(seasonNumber)}, серия ${episodeNumber}`;
   const seriesTitle = series?.title;
   const fullTitle = seriesTitle ? `${seriesTitle} — ${heading}` : heading;
 
@@ -122,7 +123,7 @@ function EpisodeView({
         <BackButton
           to={backPath}
           state={makeOriginState(origin)}
-          label={seriesTitle ?? "К сериалу"}
+          label={seasonLabel(seasonNumber)}
         />
         <h1 className="mt-4 text-3xl font-bold tracking-tight compact-landscape:mt-2 compact-landscape:text-xl">
           {heading}

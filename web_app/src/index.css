@@ -1,3 +1,12 @@
 @import "tailwindcss";
 
 @custom-variant compact-landscape (@media (orientation: landscape) and (max-height: 32rem));
+
+@keyframes hero-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}

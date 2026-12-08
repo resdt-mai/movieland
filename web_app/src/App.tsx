@@ -6,9 +6,11 @@ import { CatalogPage } from "./pages/catalog-page";
 import { HomePage } from "./pages/home-page";
 import { EpisodePage } from "./pages/episode-page";
 import { MoviePage } from "./pages/movie-page";
+import { SeasonPage } from "./pages/season-page";
 import { SearchPage } from "./pages/search-page";
 import { SeriesPage } from "./pages/series-page";
 import { GenrePage } from "./pages/genre-page";
+import { TopPage } from "./pages/top-page";
 
 export default function App() {
   return (
@@ -18,6 +20,19 @@ export default function App() {
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/movies" element={<CatalogPage />} />
+          <Route path="/top" element={<TopPage />} />
+          <Route path="/movie/:titleId" element={<MoviePage />} />
+          <Route path="/series/:titleId" element={<SeriesPage />} />
+          <Route
+            path="/series/:titleId/seasons/:season"
+            element={<SeasonPage />}
+          />
+          <Route
+            path="/series/:titleId/seasons/:season/episodes/:episode"
+            element={<EpisodePage />}
+          />
+          <Route path="/search" element={<SearchPage />} />
+          <Route path="/genres/:genreId" element={<GenrePage />} />
           <Route
             path="*"
             element={
@@ -26,14 +41,6 @@ export default function App() {
               </Container>
             }
           />
-          <Route path="/movie/:titleId" element={<MoviePage />} />
-          <Route path="/series/:titleId" element={<SeriesPage />} />
-          <Route
-            path="/series/:titleId/seasons/:season/episodes/:episode"
-            element={<EpisodePage />}
-          />
-          <Route path="/search" element={<SearchPage />} />
-          <Route path="/genres/:genreId" element={<GenrePage />} />
         </Routes>
       </main>
     </div>

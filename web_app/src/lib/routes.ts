@@ -1,27 +1,23 @@
 import type { TitleType } from "../types/title";
 
+export const TOP_PATH = "/top";
+
 export function getTitlePath(titleType: TitleType, titleId: string): string {
   const id = encodeURIComponent(titleId);
   return titleType === "TV_SERIES" ? `/series/${id}` : `/movie/${id}`;
 }
 
-export function getSeriesPath(
+export function getSeriesPath(titleId: string): string {
+  return `/series/${encodeURIComponent(titleId)}`;
+}
+
+export function getSeasonPath(
   titleId: string,
-  season?: number,
+  season: number,
   part?: number,
 ): string {
-  const base = `/series/${encodeURIComponent(titleId)}`;
-  const params = new URLSearchParams();
-
-  if (season !== undefined) {
-    params.set("season", String(season));
-  }
-  if (part !== undefined && part > 1) {
-    params.set("part", String(part));
-  }
-
-  const query = params.toString();
-  return query ? `${base}?${query}` : base;
+  const base = `/series/${encodeURIComponent(titleId)}/seasons/${season}`;
+  return part !== undefined && part > 1 ? `${base}?part=${part}` : base;
 }
 
 export function getEpisodePath(
