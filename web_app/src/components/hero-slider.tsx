@@ -444,7 +444,7 @@ export function HeroSlider() {
               state={origin}
               draggable={false}
               tabIndex={contentVisible ? 0 : -1}
-              className="mt-6 inline-block rounded-lg bg-white px-8 py-3 font-semibold text-black transition-colors hover:bg-neutral-200"
+              className="mt-6 inline-block rounded-full bg-white px-8 py-3 font-semibold text-black transition-colors hover:bg-neutral-200"
             >
               Смотреть
             </Link>
